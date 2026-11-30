@@ -125,7 +125,8 @@ export function TrendChartWidget({ widget, range }: { widget: Widget; range: Dat
             isAnimationActive: false,
             dot: { r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2 },
             activeDot: { r: 6, stroke: "var(--card)", strokeWidth: 2 },
-            type: "linear" as const,
+            // "monotone" curves never dip below or above the points they join (a count can't go negative).
+            type: (display.smooth ? "monotone" : "linear") as "monotone" | "linear",
           };
           const labels = showLabels ? (
             <LabelList

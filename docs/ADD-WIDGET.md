@@ -34,7 +34,7 @@ Example: a bar chart (`bar`).
      multiMetric: true,
      hasData: true,       // reads numbers through a data source (false for a box with its own content, like text)
      showsTitle: true,    // false = no title row; edit controls float over the corners
-     settings: { compare: false, caption: false, plan: false, values: true },
+     settings: { compare: false, caption: false, plan: false, values: true, smooth: false },
    },
    ```
 

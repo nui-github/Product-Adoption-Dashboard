@@ -467,6 +467,12 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
           <Switch id="w-values" checked={widget.display.showValues} onCheckedChange={(c) => setDisplay({ showValues: c })} />
         </div>
       )}
+      {def.settings.smooth && (
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="w-smooth">{t("settings.smooth")}</Label>
+          <Switch id="w-smooth" checked={widget.display.smooth} onCheckedChange={(c) => setDisplay({ smooth: c })} />
+        </div>
+      )}
     </>
   );
 }

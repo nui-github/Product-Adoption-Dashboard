@@ -33,7 +33,7 @@ export interface WidgetDefinition {
   /** Shows its title in the box header. A text box shows only its own content (the title is just its name). */
   showsTitle: boolean;
   /** Which settings the settings sheet shows for this type. */
-  settings: { compare: boolean; caption: boolean; plan: boolean; values: boolean };
+  settings: { compare: boolean; caption: boolean; plan: boolean; values: boolean; smooth: boolean };
 }
 
 export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
@@ -45,7 +45,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
     multiMetric: false,
     hasData: true,
     showsTitle: true,
-    settings: { compare: true, caption: true, plan: false, values: false },
+    settings: { compare: true, caption: true, plan: false, values: false, smooth: false },
   },
   line: {
     label: "widget.line",
@@ -55,7 +55,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
     multiMetric: true,
     hasData: true,
     showsTitle: true,
-    settings: { compare: false, caption: false, plan: true, values: true },
+    settings: { compare: false, caption: false, plan: true, values: true, smooth: true },
   },
   area: {
     label: "widget.area",
@@ -65,7 +65,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
     multiMetric: true,
     hasData: true,
     showsTitle: true,
-    settings: { compare: false, caption: false, plan: true, values: true },
+    settings: { compare: false, caption: false, plan: true, values: true, smooth: true },
   },
   text: {
     label: "widget.text",
@@ -75,7 +75,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
     multiMetric: false,
     hasData: false,
     showsTitle: false,
-    settings: { compare: false, caption: false, plan: false, values: false },
+    settings: { compare: false, caption: false, plan: false, values: false, smooth: false },
   },
 };
 

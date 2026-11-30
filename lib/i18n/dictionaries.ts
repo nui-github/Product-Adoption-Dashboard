@@ -211,6 +211,7 @@ export const en = {
   "settings.captionEn": "Note under the number (English)",
   "settings.showPlan": "Show rest of year as plan",
   "settings.showValues": "Print values on points",
+  "settings.smooth": "Smooth lines",
   "settings.done": "Done",
   "settings.resize": "Resize panel (drag, or use the arrow keys; double-click to reset)",
 
@@ -552,6 +553,7 @@ export const th: Record<MessageKey, string> = {
   "settings.captionEn": "หมายเหตุใต้ตัวเลข (อังกฤษ)",
   "settings.showPlan": "แสดงเดือนที่เหลือของปีเป็นแผน",
   "settings.showValues": "แสดงตัวเลขบนจุด",
+  "settings.smooth": "เส้นโค้งมน",
   "settings.done": "เสร็จ",
   "settings.resize": "ปรับความกว้างแผง (ลาก หรือใช้ปุ่มลูกศร ดับเบิลคลิกเพื่อคืนค่าเดิม)",
 
