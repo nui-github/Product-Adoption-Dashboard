@@ -1,16 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { CalendarRange } from "lucide-react";
 import type { DateRange as DayPickerRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { dataAsOf } from "@/lib/data";
 import { shiftPeriod } from "@/lib/data/kpi";
 import { formatRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 import type { DateRange } from "@/lib/schema/dashboard";
+
+// The calendar (react-day-picker + date-fns) only loads when the picker opens.
+const loadCalendar = () => import("@/components/ui/calendar");
+const Calendar = dynamic(() => loadCalendar().then((m) => m.Calendar), {
+  ssr: false,
+  loading: () => <div className="h-[300px] w-[500px] max-w-full animate-pulse bg-muted/40" aria-busy />,
+});
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -50,7 +57,18 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
         if (o) setDraft({ from: toDate(value.from), to: toDate(value.to) });
       }}
     >
-      <PopoverTrigger render={<Button variant="outline" size="sm" className="tabular" aria-label={t("date.label")} />}>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            className="tabular"
+            aria-label={t("date.label")}
+            onPointerEnter={() => void loadCalendar()}
+            onFocus={() => void loadCalendar()}
+          />
+        }
+      >
         <CalendarRange />
         {formatRange(value.from, value.to, locale)}
       </PopoverTrigger>

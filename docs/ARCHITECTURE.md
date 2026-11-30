@@ -47,12 +47,33 @@ Widget (KPI / chart) ── useKpi / useSeries ──▶ dataProvider.getKpi / g
 
 ## Grid
 
-`components/dashboard/dashboard-grid.tsx` wraps react-grid-layout `Responsive`:
+Two grids, same geometry (`components/dashboard/grid-layout.ts`):
 
-- 12 columns at ≥ 1100px (the saved layout), 6 columns (2 per row) at ≥ 760px, 1 column below.
-- `rowHeight` 40px, margin 12px. Present mode recomputes `rowHeight` so all rows fit the screen.
-- Width is measured with a `ResizeObserver` (not `WidthProvider`) so the first render uses the real width.
-- Only the widget title bar's grip (`.widget-drag-handle`) starts a drag, so charts stay interactive.
+- **View and present — `static-grid.tsx`:** plain CSS grid, no layout library. Each item gets
+  its desktop/tablet/phone position as CSS custom properties; container queries in
+  `app/globals.css` (`.dash-grid`) pick 12 / 6 / 1 columns at ≥ 1100 / ≥ 760 / below.
+  Present mode sets `--row-h` so every row fits the screen.
+- **Edit — `grid-editor.tsx`:** react-grid-layout `Responsive` for drag and resize. Width is
+  measured with a `ResizeObserver` (not `WidthProvider`) so the first render uses the real width.
+  Only the 12-column layout is saved; tablet/phone layouts are derived and never written back.
+- Rows 40px, gaps 12px in both. Only the title bar's grip (`.widget-drag-handle`) starts a drag,
+  so charts stay interactive.
+
+## Loading performance
+
+What a viewer downloads first is kept small; everything else loads on demand:
+
+| Loaded on demand | Where | When |
+|---|---|---|
+| react-grid-layout (editor) | `GridEditor` via `next/dynamic` | prefetched when the browser is idle, used in edit mode |
+| Widget settings sheet | `WidgetSettingsSheet` via `next/dynamic` | prefetched when idle, used in edit mode |
+| Recharts | `TrendChartWidget` via `next/dynamic` in the widget registry | first chart on screen; KPI tiles don't wait for it |
+| Calendar (react-day-picker, date-fns) | `date-range-filter.tsx` | hover/focus on the date button |
+| html-to-image, jsPDF | `lib/export.ts` | click Export |
+
+Schema validation uses `zod/mini`. Keep new heavy libraries behind `next/dynamic` or `import()`
+and check `npm run build` (First Load JS of `/p/[productId]/d/[dashboardId]`, about 290 kB now).
+Mock data answers instantly; `NEXT_PUBLIC_MOCK_LATENCY_MS` adds fake latency to review loading states.
 
 ## Widgets
 

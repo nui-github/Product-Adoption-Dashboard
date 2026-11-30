@@ -2,7 +2,7 @@
  * Backend repository — TODO for the backend integration.
  * Enable with NEXT_PUBLIC_DASHBOARD_STORE=api. Contract: docs/API-CONTRACT.md.
  */
-import { Dashboard } from "@/lib/schema/dashboard";
+import { Dashboard, DashboardList } from "@/lib/schema/dashboard";
 import type { DashboardRepository } from "./types";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
@@ -22,7 +22,7 @@ export const apiRepository: DashboardRepository = {
     const body = await request<{ items: unknown[] }>(
       `/dashboards?productId=${encodeURIComponent(productId)}`,
     );
-    return Dashboard.array().parse(body.items);
+    return DashboardList.parse(body.items);
   },
   async get(id) {
     try {

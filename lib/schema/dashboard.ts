@@ -5,7 +5,9 @@
  * The same shape is the request/response body of the backend API described in
  * docs/API-CONTRACT.md — change both together.
  */
-import { z } from "zod";
+// zod/mini: same validation as "zod", a fraction of the bundle (tree-shakable functions
+// instead of chained methods). Use z._default(x, v) for defaults and .check(...) for rules.
+import * as z from "zod/mini";
 
 /** Text shown in the UI in both languages. */
 export const LocalizedText = z.object({
@@ -33,30 +35,30 @@ export type TileVariant = z.infer<typeof TileVariant>;
 export const DataSource = z.object({
   productId: z.string(),
   /** One or more metric ids from the product registry (charts may show several). */
-  metricIds: z.array(z.string()).min(1),
-  aggregation: Aggregation.default("sum"),
+  metricIds: z.array(z.string()).check(z.minLength(1)),
+  aggregation: z._default(Aggregation, "sum"),
 });
 export type DataSource = z.infer<typeof DataSource>;
 
 export const WidgetDisplay = z.object({
-  variant: TileVariant.default("sky"),
-  format: NumberFormat.default("compact"),
-  compare: z.array(Comparison).default(["none"]),
+  variant: z._default(TileVariant, "sky"),
+  format: z._default(NumberFormat, "compact"),
+  compare: z._default(z.array(Comparison), ["none"]),
   /** Small caption under the big number, e.g. "End 2024 = 50". */
-  caption: LocalizedText.optional(),
+  caption: z.optional(LocalizedText),
   /** Charts: shade the months that have no actuals yet as "Plan". */
-  showPlan: z.boolean().default(false),
+  showPlan: z._default(z.boolean(), false),
   /** Charts: print the value on each point. */
-  showValues: z.boolean().default(true),
+  showValues: z._default(z.boolean(), true),
 });
 export type WidgetDisplay = z.infer<typeof WidgetDisplay>;
 
 /** Grid position in react-grid-layout units (12 columns, rowHeight in DashboardGrid). */
 export const WidgetLayout = z.object({
-  x: z.number().int().min(0),
-  y: z.number().int().min(0),
-  w: z.number().int().min(1),
-  h: z.number().int().min(1),
+  x: z.int().check(z.minimum(0)),
+  y: z.int().check(z.minimum(0)),
+  w: z.int().check(z.minimum(1)),
+  h: z.int().check(z.minimum(1)),
 });
 export type WidgetLayout = z.infer<typeof WidgetLayout>;
 
@@ -85,9 +87,11 @@ export const Dashboard = z.object({
   templateId: z.string(),
   dateRange: DateRange,
   /** Footer line printed in present mode and exports. */
-  footer: z.string().default(""),
+  footer: z._default(z.string(), ""),
   widgets: z.array(Widget),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type Dashboard = z.infer<typeof Dashboard>;
+
+export const DashboardList = z.array(Dashboard);

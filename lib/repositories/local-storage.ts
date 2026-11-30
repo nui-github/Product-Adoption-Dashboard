@@ -1,7 +1,7 @@
 import { MOCK_DATA_END } from "@/lib/data/mock/data";
 import { newId } from "@/lib/id";
 import { getProduct } from "@/lib/products/registry";
-import { Dashboard } from "@/lib/schema/dashboard";
+import { Dashboard, DashboardList } from "@/lib/schema/dashboard";
 import { getTemplate } from "@/lib/templates";
 import type { DashboardRepository } from "./types";
 
@@ -12,7 +12,7 @@ function readAll(): Dashboard[] {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return [];
-    const parsed = Dashboard.array().safeParse(JSON.parse(raw));
+    const parsed = DashboardList.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : [];
   } catch {
     return [];

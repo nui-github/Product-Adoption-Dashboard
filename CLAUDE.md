@@ -17,6 +17,12 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Products and metric ids live in `lib/products/`. Metric ids are persisted in user dashboards: never rename an existing id.
 - Editor state lives in `lib/store/dashboard-store.ts` (zustand). Widgets read the store only through props/hooks shown there.
 
+## Performance rules
+- Viewers must not download edit-only or rarely used code. Heavy libraries (charts, grid editor,
+  calendar, export) load through `next/dynamic` / `import()` — see "Loading performance" in docs/ARCHITECTURE.md.
+- Check the First Load JS of the dashboard route in `npm run build` output after adding dependencies.
+- Schema uses `zod/mini` (functional API: `z.optional(x)`, `z._default(x, v)`, `.check(z.minLength(1))`), not full `zod`.
+
 ## UI rules
 - shadcn components are Base UI: use `render={<Link …/>}` (with `nativeButton={false}` on `Button`), not `asChild`.
   `Select` needs `items` for `SelectValue` to show labels; `ToggleGroup` value is an array.

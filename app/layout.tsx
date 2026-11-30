@@ -3,15 +3,13 @@ import { IBM_Plex_Sans_Thai } from "next/font/google";
 import { cookies } from "next/headers";
 import { Providers } from "@/components/app/providers";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES, type Locale } from "@/lib/i18n/dictionaries";
-import "react-grid-layout/css/styles.css";
-import "react-resizable/css/styles.css";
 import "./globals.css";
 
 // Brand typeface (Brand CI 2025). Covers Thai and Latin.
 const plex = IBM_Plex_Sans_Thai({
   variable: "--font-plex",
   subsets: ["thai", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 

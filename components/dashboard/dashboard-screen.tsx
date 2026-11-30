@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ChevronLeft, Download, FileImage, FileText, Loader2, Pencil, Plus, Presentation, X } from "lucide-react";
 import { toast } from "sonner";
@@ -15,18 +16,25 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { widgetRegistry, widgetTypes } from "@/components/widgets/registry";
-import { WidgetSettingsSheet } from "@/components/widgets/settings/widget-settings-sheet";
-import { exportFilename, exportPdf, exportPng } from "@/lib/export";
+import { exportFilename } from "@/lib/export-filename";
 import { formatRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { getProduct } from "@/lib/products/registry";
 import { dashboardRepository } from "@/lib/repositories";
 import { useDashboardStore } from "@/lib/store/dashboard-store";
 import { cn } from "@/lib/utils";
-import { DashboardGrid } from "./dashboard-grid";
+import { StaticGrid } from "./static-grid";
 import { DateRangeFilter } from "./date-range-filter";
 
 type LoadState = "loading" | "ready" | "missing";
+
+// Edit-only code is split out so people who only view or present never download it:
+// react-grid-layout (drag/resize) and the widget settings sheet. Both are prefetched
+// when the browser is idle, so pressing "Edit" is still instant.
+const loadEditor = () => import("./grid-editor");
+const loadSettings = () => import("@/components/widgets/settings/widget-settings-sheet");
+const GridEditor = dynamic(() => loadEditor().then((m) => m.GridEditor), { ssr: false });
+const WidgetSettingsSheet = dynamic(() => loadSettings().then((m) => m.WidgetSettingsSheet), { ssr: false });
 
 export function DashboardScreen({
   productId,
@@ -68,6 +76,17 @@ export function DashboardScreen({
     };
   }, [dashboardId, productId, open, setMode, startEditing]);
 
+  // Prefetch edit-mode code once the page is idle.
+  useEffect(() => {
+    const prefetch = () => void Promise.all([loadEditor(), loadSettings()]);
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(prefetch, 2000);
+    return () => clearTimeout(id);
+  }, []);
+
   // Warn before leaving with unsaved layout changes.
   useEffect(() => {
     if (!dirty) return;
@@ -108,6 +127,7 @@ export function DashboardScreen({
       const id = toast.loading(t("toolbar.exporting"));
       try {
         const name = exportFilename(l(dashboard.name), dashboard.dateRange.to);
+        const { exportPng, exportPdf } = await import("@/lib/export");
         await (kind === "png" ? exportPng : exportPdf)(canvasRef.current, name);
         toast.success(t("toolbar.exported"), { id });
       } catch (err) {
@@ -286,12 +306,15 @@ export function DashboardScreen({
               // In present mode the grid is taken out of flow (absolute) so the box
               // height comes from the screen, not from the grid it is sizing.
               <div className={cn(presenting && "absolute inset-0")}>
-                <DashboardGrid
-                  widgets={dashboard.widgets}
-                  range={dashboard.dateRange}
-                  editing={editing}
-                  fitHeight={presenting ? fitHeight : undefined}
-                />
+                {editing ? (
+                  <GridEditor widgets={dashboard.widgets} range={dashboard.dateRange} />
+                ) : (
+                  <StaticGrid
+                    widgets={dashboard.widgets}
+                    range={dashboard.dateRange}
+                    fitHeight={presenting ? fitHeight : undefined}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -310,7 +333,7 @@ export function DashboardScreen({
         </div>
       </div>
 
-      <WidgetSettingsSheet />
+      {editing && <WidgetSettingsSheet />}
     </div>
   );
 }

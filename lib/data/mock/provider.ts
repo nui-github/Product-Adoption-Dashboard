@@ -2,9 +2,12 @@ import { computeKpi, monthsInRange, shiftRange, sumSeries } from "../kpi";
 import type { DataProvider, KpiQuery, SeriesPoint, SeriesQuery } from "../types";
 import { mockData } from "./data";
 
-/** Simulated network latency so loading states are visible during design review. */
-const LATENCY_MS = 250;
-const wait = () => new Promise((r) => setTimeout(r, LATENCY_MS));
+/**
+ * Optional simulated latency (ms) to review loading states:
+ * NEXT_PUBLIC_MOCK_LATENCY_MS=400 npm run dev. Default 0 = instant.
+ */
+const LATENCY_MS = Number(process.env.NEXT_PUBLIC_MOCK_LATENCY_MS ?? 0);
+const wait = () => (LATENCY_MS > 0 ? new Promise((r) => setTimeout(r, LATENCY_MS)) : Promise.resolve());
 
 function readSeries({ productId, metricId, range }: SeriesQuery): SeriesPoint[] {
   const metric = mockData[productId]?.[metricId] ?? {};

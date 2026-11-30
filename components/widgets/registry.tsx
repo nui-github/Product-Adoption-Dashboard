@@ -8,9 +8,16 @@
  */
 import { AreaChart as AreaIcon, Hash, LineChart as LineIcon, type LucideIcon } from "lucide-react";
 import type { MessageKey } from "@/lib/i18n/dictionaries";
+import dynamic from "next/dynamic";
 import type { DateRange, Widget, WidgetType } from "@/lib/schema/dashboard";
-import { TrendChartWidget } from "./chart/trend-chart-widget";
 import { KpiWidget } from "./kpi/kpi-widget";
+
+// Recharts is the heaviest dependency: load it in its own chunk so KPI tiles paint
+// without waiting for it. The placeholder matches the chart's loading skeleton.
+const TrendChartWidget = dynamic(() => import("./chart/trend-chart-widget").then((m) => m.TrendChartWidget), {
+  ssr: false,
+  loading: () => <div className="mx-4 mb-4 h-[calc(100%-1rem)] animate-pulse rounded-lg bg-muted" aria-busy />,
+});
 
 export interface WidgetDefinition {
   label: MessageKey;

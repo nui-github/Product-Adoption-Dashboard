@@ -182,7 +182,34 @@
   .tabular { font-variant-numeric: tabular-nums; }
 }
 
-/* react-grid-layout: brand the placeholder and resize handle */
+/*
+ * Read-only dashboard grid (components/dashboard/static-grid.tsx).
+ * Mirrors react-grid-layout's geometry: 12 / 6 / 1 columns at container widths
+ * >= 1100 / >= 760 / below, rows of --row-h, 12px gaps. Positions arrive as
+ * --{lg,md,sm}-{x,y,w,h} custom properties on each item (1-based x/y).
+ */
+.dash-grid { container-type: inline-size; }
+.dash-grid-inner {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  grid-auto-rows: var(--row-h, 40px);
+}
+.dash-grid-item {
+  grid-column: var(--sm-x) / span var(--sm-w);
+  grid-row: var(--sm-y) / span var(--sm-h);
+  min-width: 0;
+}
+@container (min-width: 760px) {
+  .dash-grid-inner { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .dash-grid-item { grid-column: var(--md-x) / span var(--md-w); grid-row: var(--md-y) / span var(--md-h); }
+}
+@container (min-width: 1100px) {
+  .dash-grid-inner { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .dash-grid-item { grid-column: var(--lg-x) / span var(--lg-w); grid-row: var(--lg-y) / span var(--lg-h); }
+}
+
+/* react-grid-layout (edit mode): brand the placeholder and resize handle */
 .react-grid-item.react-grid-placeholder {
   background: var(--primary) !important;
   opacity: 0.12 !important;
