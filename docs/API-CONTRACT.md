@@ -80,7 +80,7 @@ Body shape = `Dashboard` in `lib/schema/dashboard.ts`. Example:
       "type": "kpi",
       "title": { "th": "ลูกค้าทั้งหมด", "en": "Total clients" },
       "source": { "productId": "ai-box", "metricIds": ["clients.total"], "aggregation": "latest" },
-      "display": { "variant": "navy", "format": "full", "compare": ["yoy"], "showPlan": false, "showValues": true, "smooth": false,
+      "display": { "variant": "navy", "format": "full", "compare": ["yoy"], "showPlan": false, "showValues": true, "smooth": true,
                    "caption": { "th": "สิ้นปี 2024 = 50", "en": "End of 2024 = 50" } },
       "layout": { "x": 0, "y": 0, "w": 2, "h": 6 }
     }

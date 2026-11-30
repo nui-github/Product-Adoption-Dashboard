@@ -51,8 +51,8 @@ export const WidgetDisplay = z.object({
   showPlan: z._default(z.boolean(), false),
   /** Charts: print the value on each point. */
   showValues: z._default(z.boolean(), true),
-  /** Line and area charts: draw smooth curves (monotone, so they never overshoot a point) instead of straight segments. */
-  smooth: z._default(z.boolean(), false),
+  /** Line and area charts: draw smooth curves (monotone, so they never overshoot a point) instead of straight segments. On by default (also for dashboards saved before this option existed). */
+  smooth: z._default(z.boolean(), true),
 });
 export type WidgetDisplay = z.infer<typeof WidgetDisplay>;
 

@@ -40,7 +40,7 @@ function fillSlots(product: Product, slots: Slot[]): Widget[] {
         compare: isChart ? ["none"] : [metric.kind === "flow" ? "mom" : "yoy"],
         showPlan: isChart,
         showValues: true,
-        smooth: false,
+        smooth: true,
       },
       layout: slot.layout,
     };

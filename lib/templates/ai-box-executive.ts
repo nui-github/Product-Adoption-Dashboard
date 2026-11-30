@@ -19,7 +19,7 @@ const kpi = (d: Def): Widget => ({
     compare: ["none"],
     showPlan: d.type !== "kpi",
     showValues: true,
-    smooth: false,
+    smooth: true,
     ...d.display,
   },
 });
