@@ -24,4 +24,6 @@ export interface Product {
   logo?: { light: string; dark: string; width: number; height: number };
   tagline: LocalizedText;
   metrics: MetricDef[];
+  /** true = a workspace created in the app (lib/workspaces); it can be edited and deleted there. */
+  custom?: boolean;
 }

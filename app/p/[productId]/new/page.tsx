@@ -1,9 +1,11 @@
-import { notFound } from "next/navigation";
 import { NewDashboard } from "@/components/dashboard/new-dashboard";
-import { getProduct } from "@/lib/products/registry";
+import { WorkspaceGate } from "@/components/workspaces/workspace-gate";
 
 export default async function NewDashboardPage({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
-  if (!getProduct(productId)) notFound();
-  return <NewDashboard productId={productId} />;
+  return (
+    <WorkspaceGate productId={productId}>
+      <NewDashboard productId={productId} />
+    </WorkspaceGate>
+  );
 }

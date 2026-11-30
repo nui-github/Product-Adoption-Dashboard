@@ -35,7 +35,8 @@ function seed(productId: string): Dashboard | null {
     name: { th: "ภาพรวมการใช้งาน", en: "Adoption overview" },
     templateId: template.id,
     dateRange: { from: `${MOCK_DATA_END.slice(0, 4)}-01-01`, to: MOCK_DATA_END },
-    footer: "CONFIDENTIAL : NETBAY PUBLIC COMPANY LIMITED",
+    // The confidentiality line belongs to the built-in report; a workspace created in the app starts without one.
+    footer: product.custom ? "" : "CONFIDENTIAL : NETBAY PUBLIC COMPANY LIMITED",
     widgets: template.build(product),
     createdAt: now,
     updatedAt: now,

@@ -10,6 +10,8 @@ import { ProductBranding, emptyBranding } from "@/lib/schema/branding";
 export interface BrandingRepository {
   get(productId: string): Promise<ProductBranding>;
   save(branding: ProductBranding): Promise<ProductBranding>;
+  /** Forget a workspace's branding (when the workspace is deleted). */
+  remove(productId: string): Promise<void>;
 }
 
 const KEY = "aibox-adoption:branding:v1";
@@ -32,6 +34,11 @@ const localBranding: BrandingRepository = {
     window.localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [branding.productId]: next }));
     return next;
   },
+  async remove(productId) {
+    const { [productId]: _gone, ...rest } = readAll();
+    void _gone;
+    window.localStorage.setItem(KEY, JSON.stringify(rest));
+  },
 };
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
@@ -53,6 +60,10 @@ const apiBranding: BrandingRepository = {
     });
     if (!res.ok) throw new Error(`PUT branding failed: ${res.status}`);
     return ProductBranding.parse(await res.json());
+  },
+  async remove(productId) {
+    const res = await fetch(`${BASE}/products/${encodeURIComponent(productId)}/branding`, { method: "DELETE", credentials: "include" });
+    if (!res.ok && res.status !== 404) throw new Error(`DELETE branding failed: ${res.status}`);
   },
 };
 

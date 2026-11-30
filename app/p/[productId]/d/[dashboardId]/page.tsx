@@ -1,6 +1,5 @@
-import { notFound } from "next/navigation";
 import { DashboardScreen } from "@/components/dashboard/dashboard-screen";
-import { getProduct } from "@/lib/products/registry";
+import { WorkspaceGate } from "@/components/workspaces/workspace-gate";
 
 export default async function DashboardPage({
   params,
@@ -11,6 +10,9 @@ export default async function DashboardPage({
 }) {
   const { productId, dashboardId } = await params;
   const { edit } = await searchParams;
-  if (!getProduct(productId)) notFound();
-  return <DashboardScreen productId={productId} dashboardId={dashboardId} startEditing={edit === "1"} />;
+  return (
+    <WorkspaceGate productId={productId}>
+      <DashboardScreen productId={productId} dashboardId={dashboardId} startEditing={edit === "1"} />
+    </WorkspaceGate>
+  );
 }

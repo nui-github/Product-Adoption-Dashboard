@@ -14,7 +14,7 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
   dashboards from `dashboardRepository` (`lib/repositories`). New backends = new provider/repository, not new fetches in components.
 - The dashboard shape is defined once in `lib/schema/dashboard.ts` (zod). Change it there and in `docs/API-CONTRACT.md` together.
 - Widget types are registered in `components/widgets/registry.tsx`. Follow `docs/ADD-WIDGET.md`.
-- Products and metric ids live in `lib/products/`. Metric ids are persisted in user dashboards: never rename an existing id.
+- Products and metric ids live in `lib/products/` (built-in) and in workspaces people create in the app (`lib/schema/workspace.ts`, `workspaceRepository`; docs/ADD-PRODUCT.md). Read them through `getProduct`/`getMetric`, or `useProducts()` when the component must update; never read `lib/workspaces/store` directly. Pages of a workspace sit inside `WorkspaceGate`. Metric ids are persisted in user dashboards: never rename an existing id (a workspace metric's id is fixed on creation; one a dashboard uses can't be deleted).
 - Editor state lives in `lib/store/dashboard-store.ts` (zustand). Widgets read the store only through props/hooks shown there.
 
 ## Data connection rules

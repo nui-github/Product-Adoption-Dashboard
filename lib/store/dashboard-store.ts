@@ -116,6 +116,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
       if (!product) return null;
       const metric =
         type === "kpi" ? product.metrics[0] : product.metrics.find((m) => m.kind === "flow") ?? product.metrics[0];
+      if (!metric) return null; // a workspace with no metrics yet: the caller tells the person to add some
       const widget: Widget = {
         id: newId(),
         type,

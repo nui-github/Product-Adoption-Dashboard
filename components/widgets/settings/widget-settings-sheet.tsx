@@ -19,7 +19,8 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useI18n } from "@/lib/i18n/provider";
-import { DEFAULT_PRODUCT_ID, getProduct, products } from "@/lib/products/registry";
+import { DEFAULT_PRODUCT_ID, getProduct } from "@/lib/products/registry";
+import { useProducts } from "@/lib/products/use-products";
 import { defaultTextContent } from "@/lib/text-widget";
 import type { Aggregation, Comparison, DataSource, NumberFormat, Widget, WidgetType } from "@/lib/schema/dashboard";
 import { useDashboardStore } from "@/lib/store/dashboard-store";
@@ -197,7 +198,7 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
     let source = widget.source;
     let title = widget.title;
     if (!source) {
-      const product = getProduct(DEFAULT_PRODUCT_ID) ?? products[0];
+      const product = getProduct(DEFAULT_PRODUCT_ID)!;
       const first = product.metrics[0];
       source = { productId: product.id, metricIds: [first.id], aggregation: first.defaultAggregation };
       title = first.label;
@@ -261,6 +262,8 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
   // Data widgets always have a source (setType creates one when a text box becomes a data widget).
   const source = widget.source!;
   const product = getProduct(source.productId);
+  // A workspace without metrics can't be the source of a new box, but the box's current one stays listed.
+  const products = useProducts().filter((p) => p.metrics.length > 0 || p.id === source.productId);
   const metrics = product?.metrics ?? [];
   const groups = [...new Set(metrics.map((m) => m.group))];
   const metricItems = metrics.map((m) => ({ value: m.id, label: l(m.label) }));
@@ -318,8 +321,8 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
           value={source.productId}
           onValueChange={(v) => {
             const p = getProduct(v as string);
-            if (!p) return;
-            const first = p.metrics[0];
+            const first = p?.metrics[0];
+            if (!p || !first) return;
             onChange({
               title: first.label,
               source: { productId: p.id, metricIds: [first.id], aggregation: first.defaultAggregation },

@@ -1,6 +1,7 @@
 import { computeKpi, monthsInRange, shiftRange, sumSeries } from "../kpi";
 import type { DataProvider, KpiQuery, SeriesPoint, SeriesQuery } from "../types";
-import { mockData } from "./data";
+import { getMetric } from "@/lib/products/registry";
+import { generatedSeries, mockData } from "./data";
 
 /**
  * Optional simulated latency (ms) to review loading states:
@@ -10,7 +11,9 @@ const LATENCY_MS = Number(process.env.NEXT_PUBLIC_MOCK_LATENCY_MS ?? 0);
 const wait = () => (LATENCY_MS > 0 ? new Promise((r) => setTimeout(r, LATENCY_MS)) : Promise.resolve());
 
 function readSeries({ productId, metricId, range }: SeriesQuery): SeriesPoint[] {
-  const metric = mockData[productId]?.[metricId] ?? {};
+  // Built-in products have hand-written numbers; a workspace created in the app gets seeded sample numbers.
+  const def = mockData[productId] ? undefined : getMetric(productId, metricId);
+  const metric = mockData[productId]?.[metricId] ?? (def ? generatedSeries(productId, metricId, def.kind) : {});
   return monthsInRange(range).map((period) => {
     const [y, m] = period.split("-");
     const value = metric[y]?.[Number(m) - 1];

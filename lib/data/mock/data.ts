@@ -198,3 +198,26 @@ export const mockData: Record<string, ProductData> = {
   "ai-box": extendToToday(aiBoxBase, 2024),
   "sample-saas": sampleSaas,
 };
+
+/**
+ * Sample numbers for a metric of a workspace created in the app: seeded by "<productId>:<metricId>" so a
+ * metric always shows the same series. It runs from January 2024 to the current month. A stock (a level) walks
+ * upward; a flow (a count per month) grows a little each month. Only the mock uses this; real data comes from the
+ * data source of the workspace.
+ */
+const generated = new Map<string, YearSeries>();
+
+export function generatedSeries(productId: string, metricId: string, kind: "flow" | "stock"): YearSeries {
+  const key = `${productId}:${metricId}`;
+  const hit = generated.get(key);
+  if (hit) return hit;
+  const rand = seeded(key);
+  const months = (NOW_YEAR - 2024) * 12 + NOW_MONTH;
+  const flat: number[] = [];
+  const start = kind === "stock" ? 40 + Math.round(rand() * 400) : 8 + Math.round(rand() * 60);
+  const rule: Rule = kind === "stock" ? { kind: "walk", step: start * 0.04, noise: start * 0.03 } : { kind: "grow", rate: 0.02, noise: 0.16 };
+  for (let i = 0; i < months; i++) flat.push(i === 0 ? start : nextValue(flat[i - 1], rule, rand));
+  const out = splitByYear(2024, flat);
+  generated.set(key, out);
+  return out;
+}

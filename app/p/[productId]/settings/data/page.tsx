@@ -1,9 +1,11 @@
-import { notFound } from "next/navigation";
 import { DataSourceSettings } from "@/components/connections/data-source-settings";
-import { getProduct } from "@/lib/products/registry";
+import { WorkspaceGate } from "@/components/workspaces/workspace-gate";
 
 export default async function DataSourcePage({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
-  if (!getProduct(productId)) notFound();
-  return <DataSourceSettings productId={productId} />;
+  return (
+    <WorkspaceGate productId={productId}>
+      <DataSourceSettings productId={productId} />
+    </WorkspaceGate>
+  );
 }

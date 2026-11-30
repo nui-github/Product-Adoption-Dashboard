@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const PAGES = [
   { key: "data", label: "conn.title" },
   { key: "brand", label: "brand.nav" },
+  { key: "workspace", label: "ws.nav" },
 ] as const;
 
 /** Switches between a workspace's settings pages. Both pages show it above their title. */

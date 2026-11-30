@@ -1,9 +1,11 @@
-import { notFound } from "next/navigation";
 import { BrandSettings } from "@/components/branding/brand-settings";
-import { getProduct } from "@/lib/products/registry";
+import { WorkspaceGate } from "@/components/workspaces/workspace-gate";
 
 export default async function BrandPage({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
-  if (!getProduct(productId)) notFound();
-  return <BrandSettings productId={productId} />;
+  return (
+    <WorkspaceGate productId={productId}>
+      <BrandSettings productId={productId} />
+    </WorkspaceGate>
+  );
 }

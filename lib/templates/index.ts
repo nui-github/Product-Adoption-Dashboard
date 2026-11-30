@@ -22,6 +22,7 @@ type Slot = Pick<Widget, "type" | "layout"> & { variant?: Widget["display"]["var
 /** Fills slots with the product's metrics: KPI slots take any metric, chart slots prefer flows. */
 function fillSlots(product: Product, slots: Slot[]): Widget[] {
   const all = product.metrics;
+  if (all.length === 0) return []; // a workspace with no metrics yet starts with an empty dashboard
   const flows = all.filter((m) => m.kind === "flow");
   let k = 0;
   let c = 0;

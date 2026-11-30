@@ -148,4 +148,15 @@ GraphQL / CSV / Webhook เคยทำแล้วถูกถอดออก�
 - โลโก้แสดงใน header ของหน้า product, หน้ารายการ dashboard, หน้า dashboard (รวมถึงตอนนำเสนอและ export PNG/PDF)
 - เก็บค่าที่ `lib/repositories/branding-repository.ts` (localStorage, คีย์ `aibox-adoption:branding:v1`) ส่วนรูปอยู่ใน asset store เดียวกับรูปกล่องข้อความ จึง **ไม่ตามไปเครื่องอื่น** ต้องทำ `GET/PUT /products/{id}/branding` และ `POST /assets` (docs/API-CONTRACT.md หัวข้อ Branding) แล้วตั้ง `NEXT_PUBLIC_DASHBOARD_STORE=api`
 - **ฝั่ง server ต้องตรวจรูปซ้ำ** (ชนิดตามเนื้อไฟล์ ขนาด SVG อันตราย) และให้เฉพาะผู้จัดการที่มีสิทธิ์ `PUT` ได้ SVG แสดงด้วย `<img>` เท่านั้น ห้าม inline
-- การเพิ่ม workspace ใหม่ยังต้องเพิ่ม product ใน `lib/products/registry.ts` (docs/ADD-PRODUCT.md) หน้านี้ตั้งแค่โลโก้/ไอคอนของ workspace ที่มีอยู่ ยังไม่มีการสร้าง/ลบ workspace หรือเปลี่ยนชื่อ
+- การสร้าง/แก้ไข/ลบ workspace ดูข้อ 12
+
+## 12. สร้าง workspace ใหม่ในแอป
+
+ตัวสลับ workspace ที่ header มีรายการสุดท้าย "สร้าง workspace ใหม่" เปิดหน้าต่างสร้าง: ตั้งชื่อ (ที่อยู่เว็บ `/p/<id>` สร้างจากชื่อ ถ้าชื่อเป็นไทยล้วนจะใช้ `ws-xxxxx` แก้ไม่ได้หลังสร้าง) และเลือกตัวชี้วัดเริ่มต้น: **ชุดพื้นฐาน** (ผู้ใช้ทั้งหมด/ใช้งานอยู่/ใหม่, ธุรกรรม, จำนวนครั้งที่เข้าใช้), **คัดลอกจาก workspace อื่น** หรือ **เริ่มจากว่าง** แล้วเปิด workspace ใหม่พร้อม dashboard ตัวอย่างหนึ่งอัน
+
+- **ตั้งค่า workspace** (`/p/{id}/settings/workspace`, แท็บ "Workspace"): เปลี่ยนชื่อ, เพิ่ม/แก้/ลบตัวชี้วัด (ชื่อไทย-อังกฤษ, กลุ่ม, ชนิด `flow` รายเดือนรวมกัน หรือ `stock` ระดับ ณ จุดเวลา, หน่วย), ลบ workspace (ลบ dashboard, การตั้งค่าแหล่งข้อมูล และโลโก้ของมันด้วย) product ที่มากับแอปแสดงให้ดูอย่างเดียว
+- **id ของตัวชี้วัดแก้ไม่ได้** (เก็บใน dashboard ที่บันทึกไว้ และใช้ใน API) ลบตัวชี้วัดที่ dashboard ยังใช้อยู่ไม่ได้
+- ตัวเลขใน workspace ใหม่เป็น mock ที่สร้างจากชนิดของตัวชี้วัด (`generatedSeries` ใน `lib/data/mock/data.ts`) ต่อแหล่งข้อมูลจริงที่หน้า "แหล่งข้อมูล" เหมือน product อื่น
+- เก็บที่ `lib/repositories/workspace-repository.ts` (localStorage คีย์ `aibox-adoption:workspaces:v1`) จึง **ไม่ตามไปเครื่องอื่น** ทำ `GET /workspaces`, `PUT/DELETE /workspaces/{id}` แล้วตั้ง `NEXT_PUBLIC_DASHBOARD_STORE=api` (docs/API-CONTRACT.md หัวข้อ Workspaces) และให้เฉพาะผู้จัดการที่มีสิทธิ์สร้าง/แก้/ลบ
+- URL ของ workspace ที่สร้างในเบราว์เซอร์อื่นจะขึ้น "ไม่พบ workspace" จนกว่าจะมี backend
+- ในโค้ด: ใช้ `getProduct`/`getMetric` (ไม่ reactive) หรือ `useProducts()` (`lib/products/use-products.ts`, reactive) อย่าอ่าน `lib/workspaces/store` ตรง ๆ; ทุกหน้า workspace ห่อด้วย `WorkspaceGate` (รอโหลด workspace ที่สร้างในแอป); product ที่มากับแอปยัง render ทันทีบน server

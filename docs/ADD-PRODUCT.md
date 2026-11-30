@@ -1,5 +1,10 @@
 # Add a product
 
+**Without code:** pick "New workspace" in the product switcher (or `/p/<id>/settings/workspace` to change it later). A person names it, picks starter
+metrics (basic set, copy another workspace, or empty) and edits metrics, name and logo afterwards. It is stored through `workspaceRepository`
+(localStorage in this build; `GET/PUT/DELETE /workspaces` for the backend, docs/API-CONTRACT.md "Workspaces"). Use the steps below when a product needs
+hand-written mock data, a curated template, or a logo file that ships with the app.
+
 1. Create `lib/products/<id>.ts` exporting a `Product` (see `lib/products/ai-box.ts`):
    - `id` — URL-safe, permanent (`/p/<id>`)
    - `logo` — optional `{ light, dark, width, height }` files in `public/brand/`; without it the name is shown as text

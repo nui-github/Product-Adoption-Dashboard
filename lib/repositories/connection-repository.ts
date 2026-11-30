@@ -12,6 +12,8 @@ import { ProductConnection } from "@/lib/schema/connection";
 export interface ConnectionRepository {
   get(productId: string): Promise<ProductConnection>;
   save(connection: ProductConnection): Promise<ProductConnection>;
+  /** Forget a product's setting (when its workspace is deleted). */
+  remove(productId: string): Promise<void>;
 }
 
 const KEY = "aibox-adoption:connections:v1";
@@ -34,6 +36,11 @@ const localStorageConnections: ConnectionRepository = {
     window.localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [connection.productId]: next }));
     return next;
   },
+  async remove(productId) {
+    const { [productId]: _gone, ...rest } = readAll();
+    void _gone;
+    window.localStorage.setItem(KEY, JSON.stringify(rest));
+  },
 };
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
@@ -55,6 +62,10 @@ const apiConnections: ConnectionRepository = {
     });
     if (!res.ok) throw new Error(`PUT connection failed: ${res.status}`);
     return ProductConnection.parse(await res.json());
+  },
+  async remove(productId) {
+    const res = await fetch(`${BASE}/products/${encodeURIComponent(productId)}/connection`, { method: "DELETE", credentials: "include" });
+    if (!res.ok && res.status !== 404) throw new Error(`DELETE connection failed: ${res.status}`);
   },
 };
 

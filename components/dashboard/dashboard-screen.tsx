@@ -229,7 +229,13 @@ export function DashboardScreen({
                     {widgetTypes.map((type) => {
                       const Icon = widgetRegistry[type].icon;
                       return (
-                        <DropdownMenuItem key={type} onClick={() => addWidget(type)}>
+                        <DropdownMenuItem
+                        key={type}
+                        onClick={() => {
+                          // null for a number or chart box = this workspace has no metrics yet.
+                          if (addWidget(type) === null && widgetRegistry[type].hasData) toast(t("ws.noMetrics"), { description: t("ws.noMetricsBody") });
+                        }}
+                      >
                           <Icon /> {t(widgetRegistry[type].label)}
                         </DropdownMenuItem>
                       );

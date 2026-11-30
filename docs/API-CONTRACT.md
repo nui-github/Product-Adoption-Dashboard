@@ -116,6 +116,24 @@ Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret 
 
 Only authorised managers may `PUT` it: it decides which URL the server calls and with which secret name.
 
+## Workspaces (created in the app)
+
+Built-in products are code (`lib/products`). A **workspace** is a product a person creates in the app (product switcher, "New workspace"):
+`Workspace` in `lib/schema/workspace.ts` = `{ id, name, tagline?, metrics: MetricDef[], createdAt, updatedAt }`. The app merges both kinds into one list
+(`lib/products/registry.ts`), so dashboards, data source and branding work the same for each.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `GET` | `/workspaces` | – | `Workspace[]` (custom ones only) |
+| `PUT` | `/workspaces/{id}` | `Workspace` | the saved `Workspace` (create or update; server sets `updatedAt`) |
+| `DELETE` | `/workspaces/{id}` | – | 204 (404 is fine). The app also deletes its dashboards (`DELETE /dashboards/{id}`), `DELETE /products/{id}/connection` and `DELETE /products/{id}/branding` |
+
+- `id` is URL-safe (`^[a-z0-9][a-z0-9-]{0,39}$`), permanent, and must not equal a built-in product id. A **metric id never changes** once created: dashboards and
+  API calls refer to it. The app refuses to delete a metric that a dashboard box still uses.
+- The metric ids a workspace defines are the ids the series/kpi endpoints (above) must accept for that `productId`.
+- Only authorised managers may create, change or delete workspaces. Real data for a custom workspace comes from its data source (`/products/{id}/connection`);
+  in mock mode the app generates sample numbers from the metric kind (`generatedSeries` in `lib/data/mock/data.ts`).
+
 ## Branding (per workspace)
 
 Each workspace (product) can have its own logo for light and dark mode and its own favicon, set on `/p/{productId}/settings/brand`.

@@ -2,17 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChartNoAxesCombined, Languages } from "lucide-react";
+import { useState } from "react";
+import { ChartNoAxesCombined, Languages, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NewWorkspaceDialog } from "@/components/workspaces/new-workspace-dialog";
 import { ThemeMenu } from "./theme-menu";
 import { useI18n } from "@/lib/i18n/provider";
-import { products } from "@/lib/products/registry";
+import { useProducts } from "@/lib/products/use-products";
+
+/** Not a workspace: the last switcher entry, which opens the create dialog. */
+const NEW_WORKSPACE = "__new__";
 
 /** App chrome: product switcher, language and theme picker. Hidden in present mode. */
 export function AppHeader({ productId, children }: { productId: string; children?: React.ReactNode }) {
   const { t, locale, setLocale } = useI18n();
   const router = useRouter();
+  const products = useProducts();
+  const [creating, setCreating] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
@@ -32,9 +39,12 @@ export function AppHeader({ productId, children }: { productId: string; children
             (Next wraps the client tree in extra dev-only nodes), which logs a hydration warning. */}
         <Select
           id="product-switcher"
-          items={products.map((p) => ({ value: p.id, label: p.name }))}
+          items={[...products.map((p) => ({ value: p.id, label: p.name })), { value: NEW_WORKSPACE, label: t("ws.new") }]}
           value={productId}
-          onValueChange={(v) => v && router.push(`/p/${v}`)}
+          onValueChange={(v) => {
+            if (v === NEW_WORKSPACE) setCreating(true);
+            else if (v) router.push(`/p/${v}`);
+          }}
         >
           <SelectTrigger size="sm" aria-label={t("nav.product")} className="min-w-32 border-transparent font-semibold shadow-none hover:bg-muted">
             <SelectValue />
@@ -45,8 +55,13 @@ export function AppHeader({ productId, children }: { productId: string; children
                 {p.name}
               </SelectItem>
             ))}
+            <SelectSeparator />
+            <SelectItem value={NEW_WORKSPACE}>
+              <Plus /> {t("ws.new")}
+            </SelectItem>
           </SelectContent>
         </Select>
+        <NewWorkspaceDialog open={creating} onOpenChange={setCreating} />
 
         <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
 
