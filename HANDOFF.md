@@ -138,3 +138,14 @@ GraphQL / CSV / Webhook เคยทำแล้วถูกถอดออก�
 - Export PNG/PDF วาดพื้นหลังลงไฟล์ด้วย แต่ html-to-image จับ `backdrop-filter` ไม่ได้ กล่องกระจกในไฟล์จึงโปร่งแสงแต่ไม่เบลอ
 - รูปพื้นหลังเก็บใน localStorage (เหมือนรูปกล่องข้อความ) ไม่ตามผู้ใช้ไปเครื่องอื่น และรูปที่ถูกแทนที่ยังค้างในที่เก็บ ถ้าต่อ backend แล้ว ให้ย้ายไปใช้ `POST /assets` เดียวกัน
 - ค่าตั้งค่าธีมเป็นของผู้ใช้ (ไม่ผูกกับ dashboard) ถ้าต้องการเก็บฝั่ง server ให้เพิ่ม repository ใหม่แทน `lib/theme/appearance.ts`
+
+## 11. โลโก้และ favicon ต่อ workspace (Branding)
+
+แต่ละ workspace (= product ในตัวสลับที่ header) ตั้งโลโก้ของตัวเองได้ที่ `/p/{id}/settings/brand` (ปุ่ม "โลโก้และไอคอน" ที่หน้ารายการ dashboard หรือแท็บ "โลโก้และไอคอน" ในหน้าตั้งค่า)
+
+- **โลโก้สำหรับโหมดสว่าง และโหมดมืด** (JPG, PNG, SVG) ถ้าตั้งอันเดียวจะใช้ทั้งสองโหมด; **favicon** (JPG, PNG, SVG, ควรเป็นสี่เหลี่ยมจัตุรัสอย่างน้อย 64 px) แสดงบนแท็บเบราว์เซอร์ขณะเปิด workspace นั้น แล้วกลับเป็นไอคอนของแอปเมื่อออกจาก workspace
+- ไม่ได้ตั้ง = ใช้โลโก้ที่มากับ product (`lib/products/*`) หรือชื่อ product เป็นข้อความ
+- โลโก้แสดงใน header ของหน้า product, หน้ารายการ dashboard, หน้า dashboard (รวมถึงตอนนำเสนอและ export PNG/PDF)
+- เก็บค่าที่ `lib/repositories/branding-repository.ts` (localStorage, คีย์ `aibox-adoption:branding:v1`) ส่วนรูปอยู่ใน asset store เดียวกับรูปกล่องข้อความ จึง **ไม่ตามไปเครื่องอื่น** ต้องทำ `GET/PUT /products/{id}/branding` และ `POST /assets` (docs/API-CONTRACT.md หัวข้อ Branding) แล้วตั้ง `NEXT_PUBLIC_DASHBOARD_STORE=api`
+- **ฝั่ง server ต้องตรวจรูปซ้ำ** (ชนิดตามเนื้อไฟล์ ขนาด SVG อันตราย) และให้เฉพาะผู้จัดการที่มีสิทธิ์ `PUT` ได้ SVG แสดงด้วย `<img>` เท่านั้น ห้าม inline
+- การเพิ่ม workspace ใหม่ยังต้องเพิ่ม product ใน `lib/products/registry.ts` (docs/ADD-PRODUCT.md) หน้านี้ตั้งแค่โลโก้/ไอคอนของ workspace ที่มีอยู่ ยังไม่มีการสร้าง/ลบ workspace หรือเปลี่ยนชื่อ

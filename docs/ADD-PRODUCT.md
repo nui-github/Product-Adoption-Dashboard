@@ -12,7 +12,9 @@
    The extension is seeded, so it is identical on every load.
 4. Optional: a curated default layout, like `lib/templates/ai-box-executive.ts`, wired into
    the `executive` template's `build()`. Without it, templates fill boxes with the product's metrics in order.
-5. Backend: the API must accept the new product id and metric ids (docs/API-CONTRACT.md).
+5. Branding (optional): a person can replace the logo (light and dark mode) and the favicon of a workspace on
+   `/p/<id>/settings/brand` (`lib/schema/branding.ts`, `lib/repositories/branding-repository.ts`). `logo` in step 1 is only the default.
+6. Backend: the API must accept the new product id and metric ids (docs/API-CONTRACT.md).
 
 The first visit to a product creates one starter dashboard in localStorage (`seed()` in
 `lib/repositories/local-storage.ts`).

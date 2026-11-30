@@ -97,9 +97,11 @@ interface ProcessOptions {
   allowSvg?: boolean;
   /** true = a photo too big for the store is shrunk (as JPEG) until it fits, instead of being refused. */
   shrinkToFit?: boolean;
+  /** Longest edge kept, in px (default MAX_EDGE). Logos and favicons need far less. A PNG stays a PNG (transparency kept). */
+  maxEdge?: number;
 }
 
-export async function processImage(file: File, { allowSvg = true, shrinkToFit = false }: ProcessOptions = {}): Promise<NewAsset> {
+export async function processImage(file: File, { allowSvg = true, shrinkToFit = false, maxEdge = MAX_EDGE }: ProcessOptions = {}): Promise<NewAsset> {
   const type = kindOf(file);
   if (!type || (type === "image/svg+xml" && !allowSvg)) throw new ImageError("type");
   if (file.size > (shrinkToFit ? MAX_PHOTO_BYTES : MAX_FILE_BYTES)) throw new ImageError("size");
@@ -120,7 +122,7 @@ export async function processImage(file: File, { allowSvg = true, shrinkToFit = 
   }
   try {
     const { width: w, height: h } = bitmap;
-    const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+    const scale = Math.min(1, maxEdge / Math.max(w, h));
     let dataUrl: string;
     let outType = type;
     if (scale === 1 && file.size * 1.34 <= MAX_DATA_URL) {

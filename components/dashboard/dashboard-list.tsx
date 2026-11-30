@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LayoutGrid, Plus, Trash2 } from "lucide-react";
+import { ImageIcon, LayoutGrid, Plus, Trash2 } from "lucide-react";
 import { sourceIcon } from "@/components/connections/source-types";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/app/app-header";
@@ -63,6 +63,9 @@ export function DashboardList({ productId }: { productId: string }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button variant="outline" nativeButton={false} render={<Link href={`/p/${productId}/settings/data`} />}>
               <SourceIcon /> {t("conn.chip", { type: t(`conn.type.${source ?? "mock"}`) })}
+            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link href={`/p/${productId}/settings/brand`} />}>
+              <ImageIcon /> {t("brand.chip")}
             </Button>
             <Button nativeButton={false} render={<Link href={`/p/${productId}/new`} />}>
               <Plus /> {t("list.new")}

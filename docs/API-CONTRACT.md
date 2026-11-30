@@ -116,7 +116,24 @@ Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret 
 
 Only authorised managers may `PUT` it: it decides which URL the server calls and with which secret name.
 
-## Assets (images in text boxes)
+## Branding (per workspace)
+
+Each workspace (product) can have its own logo for light and dark mode and its own favicon, set on `/p/{productId}/settings/brand`.
+Shape = `ProductBranding` in `lib/schema/branding.ts`: `{ productId, logoLight?, logoDark?, favicon?, updatedAt? }`. Each image field is an
+**asset id** (see Assets below), never image bytes. Missing fields fall back to the product's built-in logo (`lib/products`) and the app icon.
+If only one logo is set it is used for both modes.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `GET` | `/products/{productId}/branding` | – | `ProductBranding`, or 404 when nothing is saved (the UI then uses the built-ins) |
+| `PUT` | `/products/{productId}/branding` | `ProductBranding` | the saved `ProductBranding` (server sets `updatedAt`) |
+
+Only authorised managers may `PUT` it. The same asset rules apply (validate type by content, size, SVG safety, serve SVG only as an image).
+The browser shrinks logos to 800 px and favicons to 256 px on their longest edge (a PNG stays a PNG, so transparency is kept) before upload.
+A favicon is given to the browser as an icon URL; user SVG is still never inlined in a page.
+In this build both the branding and its images are in localStorage (`lib/repositories/branding-repository.ts`), so they do not reach other browsers.
+
+## Assets (images in text boxes, backgrounds, logos)
 
 A text box image block keeps only an `assetId`. In this build the bytes live in the browser (`lib/assets/repository.ts`,
 localStorage), so images **do not follow a dashboard to another browser or to Vercel visitors**. For the real backend:

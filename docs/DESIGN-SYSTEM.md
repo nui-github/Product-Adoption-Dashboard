@@ -142,6 +142,11 @@ Two sources, each for one job. Don't mix them and don't add a third.
 
 - Use `<ProductLogo product={…} />`. Light theme: navy wordmark (`/brand/logo-ai-box.svg`);
   dark theme: white wordmark with the gradient box (`/brand/logo-ai-box-white.svg`), as on CI page 4.
+- A workspace can replace it on `/p/<id>/settings/brand` with its own light-mode and dark-mode logo (JPG, PNG, SVG; one logo serves
+  both modes if only one is set) and its own favicon. `ProductLogo` picks the custom image first, then the product's built-in logo,
+  then the name as text. It draws images with `<img>` only (user SVG is never inlined) and shows an empty placeholder until the
+  saved branding is read, so a custom workspace never flashes the built-in logo. The favicon is applied by
+  `components/app/branding-effects.tsx` from the URL (`/p/{id}/...`) and restored when leaving the workspace.
 - Size by height only. Don't recolour, outline, stretch, split, or place it on a busy background (CI page 5).
 - `BoxMark` (the two interlocking squares) is Ai-BOX's own graphic: a faint outline on navy tiles and the browser tab icon
   (`public/brand/icon.svg`). It is not the system's mark.

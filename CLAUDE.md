@@ -54,7 +54,7 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Colours: only theme tokens (`bg-primary`, `text-muted-foreground`, `--tile-*`, `--chart-*`, `brand-*`). No raw hex in components.
 - **Themes** (light, dark, neon, glass-light, glass-dark; `lib/theme/themes.ts`): never branch on the theme in a component. Use tokens and `dark:`; look differences live in `app/globals.css`. A dark theme must be in `@custom-variant dark`. Page background is `AppBackground` (`<img>` for a photo, JPG/PNG only), accent/strength are `data-accent` / `--fx`. Chart colours of a new theme go through the palette validator. Details: docs/DESIGN-SYSTEM.md → Themes.
 - Chart series use `--chart-1..4` in fixed order; max 4 series per chart. Re-validate the palette if you change it (docs/DESIGN-SYSTEM.md).
-- Logo: `ProductLogo` only. Never recolour, stretch, or rebuild the Ai-BOX wordmark.
+- Logo: `ProductLogo` only (it already handles a workspace's own light/dark logos from `/p/{id}/settings/brand`; branding is read through `useBranding`, saved through `brandingRepository`, images through `assetRepository`, SVG only via `<img>`). Never recolour, stretch, or rebuild the Ai-BOX wordmark.
 - Base UI triggers rendered on the server (Select, Tooltip in `AppHeader`) get a fixed `id` prop: auto ids (`useId`) mismatch between server and client in dev and raise a hydration warning (Next dev overlay "Issues").
 - Keep the quality floor: keyboard focus visible, aria-labels on icon buttons, colour never the only signal (arrows on change badges).
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/app/app-header";
+import { SettingsNav } from "@/components/app/settings-nav";
 import { Button } from "@/components/ui/button";
 import { validateConnection } from "@/lib/connections/validate";
 import { useI18n } from "@/lib/i18n/provider";
@@ -82,6 +83,7 @@ export function DataSourceSettings({ productId }: { productId: string }) {
         <Button variant="ghost" size="sm" className="-ml-2 mb-4" nativeButton={false} render={<Link href={`/p/${productId}`} />}>
           <ChevronLeft /> {t("nav.dashboards")}
         </Button>
+        <SettingsNav productId={productId} current="data" />
         <h1 className="text-2xl font-semibold">
           {t("conn.title")} · {product.name}
         </h1>
