@@ -75,7 +75,7 @@ What a viewer downloads first is kept small; everything else loads on demand:
 
 Schema validation uses `zod/mini`. Keep new heavy libraries behind `next/dynamic` or `import()`
 and check `npm run build` (First Load JS of `/p/[productId]/d/[dashboardId]`, about 290 kB now).
-Mock data answers instantly; `NEXT_PUBLIC_MOCK_LATENCY_MS` adds fake latency to review loading states.
+Mock data answers instantly and reaches the current month (seeded generation after Apr 2025, see `lib/data/mock/data.ts`); `NEXT_PUBLIC_MOCK_LATENCY_MS` adds fake latency to review loading states.
 
 ## Widgets
 

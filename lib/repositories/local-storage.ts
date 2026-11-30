@@ -34,7 +34,7 @@ function seed(productId: string): Dashboard | null {
     productId,
     name: { th: "ภาพรวมการใช้งาน", en: "Adoption overview" },
     templateId: template.id,
-    dateRange: { from: "2025-01-01", to: MOCK_DATA_END },
+    dateRange: { from: `${MOCK_DATA_END.slice(0, 4)}-01-01`, to: MOCK_DATA_END },
     footer: "CONFIDENTIAL : NETBAY PUBLIC COMPANY LIMITED",
     widgets: template.build(product),
     createdAt: now,

@@ -7,7 +7,9 @@
      `kind` (`flow` = per month, summed; `stock` = level, take latest), `defaultAggregation`
 2. Add it to `products` in `lib/products/registry.ts`. It appears in the product switcher.
 3. Mock data (until the API is ready): add `mockData["<id>"]` in `lib/data/mock/data.ts`,
-   one array of 12 monthly values per metric and year.
+   one array of 12 monthly values per metric and year. To make it reach the current month, add a base series
+   (like `aiBoxBase`) and a rule per metric in `RULES` (walk / level / count / grow), then pass it through `extendToToday()`.
+   The extension is seeded, so it is identical on every load.
 4. Optional: a curated default layout, like `lib/templates/ai-box-executive.ts`, wired into
    the `executive` template's `build()`. Without it, templates fill boxes with the product's metrics in order.
 5. Backend: the API must accept the new product id and metric ids (docs/API-CONTRACT.md).

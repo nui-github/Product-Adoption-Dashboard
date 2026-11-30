@@ -23,23 +23,22 @@ const kpi = (d: Def): Widget => ({
   },
 });
 
-/** Recreates the "i-Box Data: JAN – 30 APR 2025" slide as an editable dashboard. */
+/** Recreates the layout of the "i-Box Data: JAN – 30 APR 2025" slide as an editable dashboard. */
 export function aiBoxExecutiveWidgets(): Widget[] {
   return [
     // Row 1 — headline numbers
     kpi({ type: "kpi", metrics: ["clients.total"], aggregation: "latest",
       title: { th: "ลูกค้าทั้งหมด", en: "Total clients" },
       layout: { x: 0, y: 0, w: 2, h: 6 },
-      display: { variant: "navy", format: "full", compare: ["yoy"], caption: { th: "สิ้นปี 2024 = 50", en: "End of 2024 = 50" } } }),
+      display: { variant: "navy", format: "full", compare: ["yoy"] } }),
     kpi({ type: "kpi", metrics: ["clients.golive"],
-      title: { th: "Go-live ปี 2025", en: "2025 go-live" },
+      title: { th: "Go-live ในช่วงที่เลือก", en: "Go-live in range" },
       layout: { x: 2, y: 0, w: 2, h: 6 },
       display: { variant: "navy", format: "full", compare: ["yoy"] } }),
     kpi({ type: "kpi", metrics: ["clients.pending"], aggregation: "latest",
       title: { th: "รอ Go-live", en: "Pending go-live" },
       layout: { x: 4, y: 0, w: 4, h: 6 },
-      display: { variant: "navy", format: "full", compare: ["mom"],
-        caption: { th: "ลูกค้าปัจจุบัน + ใหม่ รวม 86 ราย", en: "Current + new: 86 clients" } } }),
+      display: { variant: "navy", format: "full", compare: ["mom"] } }),
 
     // Row 2 — E-TAX
     kpi({ type: "kpi", metrics: ["etax.clients.live"], aggregation: "latest",

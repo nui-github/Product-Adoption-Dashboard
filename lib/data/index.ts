@@ -13,8 +13,8 @@ export const dataProvider: DataProvider =
 export * from "./types";
 
 /**
- * "Today" for date-range presets. Mock data stops in April 2025, so presets are
- * anchored there; with the real API they follow the actual date.
+ * "Today" for date-range presets and default ranges. The mock reaches the current month, so this
+ * is the real date in both modes (kept as a function so a fixed demo date can be set in one place).
  */
 export function dataAsOf(): string {
   if (process.env.NEXT_PUBLIC_DATA_MODE === "api") return new Date().toISOString().slice(0, 10);
