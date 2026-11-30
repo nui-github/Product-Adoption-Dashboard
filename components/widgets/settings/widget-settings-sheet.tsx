@@ -265,6 +265,7 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
   // A workspace without metrics can't be the source of a new box, but the box's current one stays listed.
   const products = useProducts().filter((p) => p.metrics.length > 0 || p.id === source.productId);
   const metrics = product?.metrics ?? [];
+  const multiLine = def.settings.values && source.metricIds.length > 1;
   const groups = [...new Set(metrics.map((m) => m.group))];
   const metricItems = metrics.map((m) => ({ value: m.id, label: l(m.label) }));
 
@@ -465,9 +466,18 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
         </div>
       )}
       {def.settings.values && (
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="w-values">{t("settings.showValues")}</Label>
-          <Switch id="w-values" checked={widget.display.showValues} onCheckedChange={(c) => setDisplay({ showValues: c })} />
+        <div className="grid gap-1.5">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="w-values">{t("settings.showValues")}</Label>
+            <Switch
+              id="w-values"
+              // The chart prints numbers only for a single line: with several lines they would overlap.
+              disabled={multiLine}
+              checked={widget.display.showValues && !multiLine}
+              onCheckedChange={(c) => setDisplay({ showValues: c })}
+            />
+          </div>
+          {multiLine && <p className="text-xs text-muted-foreground">{t("settings.showValuesMulti")}</p>}
         </div>
       )}
       {def.settings.smooth && (
