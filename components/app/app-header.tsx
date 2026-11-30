@@ -30,7 +30,10 @@ export function AppHeader({ productId, children }: { productId: string; children
 
         <span aria-hidden className="h-5 w-px bg-border" />
 
+        {/* Fixed ids: Base UI's auto ids (React useId) differ between server and client in dev
+            (Next wraps the client tree in extra dev-only nodes), which logs a hydration warning. */}
         <Select
+          id="product-switcher"
           items={products.map((p) => ({ value: p.id, label: p.name }))}
           value={productId}
           onValueChange={(v) => v && router.push(`/p/${v}`)}
@@ -56,6 +59,7 @@ export function AppHeader({ productId, children }: { productId: string; children
           <TooltipTrigger
             render={
               <Button
+                id="theme-toggle"
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t("toolbar.theme")}

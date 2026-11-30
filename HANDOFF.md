@@ -66,6 +66,7 @@
 - Mock data ต่อเนื่องถึงเดือนปัจจุบันเสมอ: ตัวเลขหลัง เม.ย. 2025 เป็นค่าสุ่มแบบ seeded (ชุดเดิมทุกครั้งที่โหลด) ตามกฎของแต่ละ metric ใน `RULES` ของ `lib/data/mock/data.ts` ไม่ใช่ข้อมูลจริง ปุ่มช่วงเวลาลัดและช่วงเริ่มต้นของ dashboard ใหม่อิงวันที่วันนี้ (`dataAsOf()`)
 - dashboard ที่ผู้ใช้บันทึกไว้แล้วเก็บช่วงวันที่และข้อความหัวกล่องเดิมไว้ จะไม่เปลี่ยนตาม mock ใหม่ (ปรับช่วงได้ที่ปุ่มวันที่ หรือสร้าง dashboard ใหม่จาก template)
 - ใช้ Tailwind 4.1.18 (pin ไว้) เพราะ 4.2+ ต้องการ Node ≥ 20.19 และเครื่อง dev บางเครื่องยังเป็น 20.12
+- ตัวควบคุม Base UI ใน `AppHeader` (เลือก product, ปุ่มสลับธีม) ใช้ `id` คงที่ (`product-switcher`, `theme-toggle`) เพราะ id อัตโนมัติ (`useId`) ฝั่ง server/client ไม่ตรงกันใน dev แล้วขึ้น hydration warning ("Issues" ใน Next dev overlay) ถ้าเพิ่ม Select/Tooltip trigger ใน header หรือส่วนที่ render ฝั่ง server ให้ใส่ `id` เองด้วย
 
 ## 6. ลำดับงานแนะนำ
 

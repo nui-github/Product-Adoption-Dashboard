@@ -54,6 +54,7 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Colours: only theme tokens (`bg-primary`, `text-muted-foreground`, `--tile-*`, `--chart-*`, `brand-*`). No raw hex in components.
 - Chart series use `--chart-1..4` in fixed order; max 4 series per chart. Re-validate the palette if you change it (docs/DESIGN-SYSTEM.md).
 - Logo: `ProductLogo` only. Never recolour, stretch, or rebuild the Ai-BOX wordmark.
+- Base UI triggers rendered on the server (Select, Tooltip in `AppHeader`) get a fixed `id` prop: auto ids (`useId`) mismatch between server and client in dev and raise a hydration warning (Next dev overlay "Issues").
 - Keep the quality floor: keyboard focus visible, aria-labels on icon buttons, colour never the only signal (arrows on change badges).
 
 ## Don't
