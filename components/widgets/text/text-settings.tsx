@@ -42,11 +42,12 @@ import {
   newTextBlock,
 } from "@/lib/text-widget";
 import { cn } from "@/lib/utils";
+import { FieldRow, WRAP_ITEM } from "../settings/field-row";
 import { VariantPicker } from "../settings/variant-picker";
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
     </div>
@@ -189,7 +190,7 @@ function ImageEditor({ block, onChange }: { block: ContentBlock; onChange(patch:
             <ImageIcon className="size-5 text-muted-foreground" />
           )}
         </div>
-        <div className="grid gap-1">
+        <div className="grid min-w-0 gap-1">
           <input
             ref={input}
             type="file"
@@ -215,21 +216,21 @@ function ImageEditor({ block, onChange }: { block: ContentBlock; onChange(patch:
         <Input id={`alt-${block.id}`} value={block.alt} onChange={(e) => onChange({ alt: e.target.value })} />
       </Field>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <FieldRow min={12}>
         <Field label={t("text.image.fit")}>
           <ToggleGroup variant="outline" spacing={0} value={[block.fit]} onValueChange={(v) => v[0] && onChange({ fit: v[0] as ContentBlock["fit"] })}>
-            <ToggleGroupItem value="contain" className="flex-1 px-2">
-              {t("text.image.contain")}
+            <ToggleGroupItem value="contain" className={cn(WRAP_ITEM, "flex-1")}>
+              <span>{t("text.image.contain")}</span>
             </ToggleGroupItem>
-            <ToggleGroupItem value="cover" className="flex-1 px-2">
-              {t("text.image.cover")}
+            <ToggleGroupItem value="cover" className={cn(WRAP_ITEM, "flex-1")}>
+              <span>{t("text.image.cover")}</span>
             </ToggleGroupItem>
           </ToggleGroup>
         </Field>
         <Field label={t("text.image.position")}>
           <AlignToggle value={block.align} onChange={(align) => onChange({ align })} label={t("text.image.position")} />
         </Field>
-      </div>
+      </FieldRow>
 
       <Field label={`${t("text.image.width")}: ${block.width}%`} htmlFor={`w-${block.id}`}>
         <input
@@ -266,10 +267,9 @@ function TextEditor({ block, onChange }: { block: ContentBlock; onChange(patch: 
         />
       </Field>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("text.font")}>
+      <Field label={t("text.font")}>
           <Select items={fontItems} value={s.font} onValueChange={(v) => v && setStyle({ font: v as FontFamily })}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full min-w-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -280,10 +280,12 @@ function TextEditor({ block, onChange }: { block: ContentBlock; onChange(patch: 
               ))}
             </SelectContent>
           </Select>
-        </Field>
+      </Field>
+
+      <FieldRow min={8}>
         <Field label={t("text.weight")}>
           <Select items={weightItems} value={String(s.weight)} onValueChange={(v) => v && setStyle({ weight: Number(v) })}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full min-w-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -295,14 +297,12 @@ function TextEditor({ block, onChange }: { block: ContentBlock; onChange(patch: 
             </SelectContent>
           </Select>
         </Field>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
         <NumberField id={`size-${block.id}`} label={t("text.size")} value={s.size} min={SIZE_MIN} max={SIZE_MAX} onChange={(size) => setStyle({ size })} />
-        <Field label={t("text.textAlign")}>
+      </FieldRow>
+
+      <Field label={t("text.textAlign")}>
           <AlignToggle value={s.align} onChange={(align) => setStyle({ align })} label={t("text.textAlign")} />
         </Field>
-      </div>
 
       <Field label={t("text.color")}>
         <ColorPicker id={`color-${block.id}`} value={s.color} onChange={(color) => setStyle({ color })} />
@@ -357,8 +357,8 @@ export function TextSettings({ widget, onChange }: { widget: Widget; onChange(pa
         className={cn("w-full", items.length > 2 && "grid grid-cols-2")}
       >
         {items.map(([value, text]) => (
-          <ToggleGroupItem key={String(value)} value={String(value)} className="flex-1 px-2">
-            {text}
+          <ToggleGroupItem key={String(value)} value={String(value)} className={cn(WRAP_ITEM, "flex-1")}>
+            <span>{text}</span>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -384,10 +384,10 @@ export function TextSettings({ widget, onChange }: { widget: Widget; onChange(pa
         [["start", t("text.justify.start")], ["center", t("text.justify.center")], ["end", t("text.justify.end")], ["between", t("text.justify.between")]],
         t("text.justify"),
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <FieldRow min={9}>
         <NumberField id="tx-gap" label={t("text.gap")} value={content.gap} min={0} max={80} onChange={(gap) => setContent({ gap })} />
         <NumberField id="tx-pad" label={t("text.padding")} value={content.padding} min={0} max={80} onChange={(padding) => setContent({ padding })} />
-      </div>
+      </FieldRow>
 
       <h4 className="mt-2 -mb-2 text-sm font-semibold">{t("text.blocks")}</h4>
 
@@ -396,7 +396,7 @@ export function TextSettings({ widget, onChange }: { widget: Widget; onChange(pa
           <div key={b.id} className="grid gap-3 rounded-lg border p-3">
             <div className="flex items-center gap-1">
               {b.kind === "text" ? <TypeIcon className="size-4 text-muted-foreground" /> : <ImageIcon className="size-4 text-muted-foreground" />}
-              <span className="mr-auto text-sm font-medium">
+              <span className="mr-auto min-w-0 truncate text-sm font-medium">
                 {t(b.kind === "text" ? "text.block.text" : "text.block.image")} {i + 1}
               </span>
               <Button variant="ghost" size="icon-sm" aria-label={t("text.moveUp")} disabled={i === 0} onClick={() => move(b.id, -1)}>

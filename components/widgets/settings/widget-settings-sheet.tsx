@@ -26,6 +26,7 @@ import { useDashboardStore } from "@/lib/store/dashboard-store";
 import { cn } from "@/lib/utils";
 import { widgetRegistry, widgetTypes } from "../registry";
 import { TextSettings } from "../text/text-settings";
+import { FieldRow, WRAP_ITEM } from "./field-row";
 import { VariantPicker } from "./variant-picker";
 
 const MAX_SERIES = 4;
@@ -162,7 +163,7 @@ export function WidgetSettingsSheet() {
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
     </div>
@@ -227,22 +228,22 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
           {widgetTypes.map((type) => {
             const Icon = widgetRegistry[type].icon;
             return (
-              <ToggleGroupItem key={type} value={type} className="justify-start gap-1.5 px-2.5">
-                <Icon /> {t(widgetRegistry[type].label)}
+              <ToggleGroupItem key={type} value={type} className={cn(WRAP_ITEM, "justify-start gap-1.5 text-left")}>
+                <Icon /> <span>{t(widgetRegistry[type].label)}</span>
               </ToggleGroupItem>
             );
           })}
         </ToggleGroup>
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
+      <FieldRow min={10}>
         <Field label={t("settings.titleTh")} htmlFor="w-title-th">
           <Input id="w-title-th" value={widget.title.th} onChange={(e) => onChange({ title: { ...widget.title, th: e.target.value } })} />
         </Field>
         <Field label={t("settings.titleEn")} htmlFor="w-title-en">
           <Input id="w-title-en" value={widget.title.en} onChange={(e) => onChange({ title: { ...widget.title, en: e.target.value } })} />
         </Field>
-      </div>
+      </FieldRow>
 
       {widgetRegistry[widget.type].hasData ? (
         <DataSettings widget={widget} onChange={onChange} />
@@ -325,7 +326,7 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
             });
           }}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full min-w-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
@@ -384,8 +385,8 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
             className="w-full"
           >
             {AGGREGATIONS.map((a) => (
-              <ToggleGroupItem key={a} value={a} className="flex-1">
-                {t(`settings.agg.${a}`)}
+              <ToggleGroupItem key={a} value={a} className={cn(WRAP_ITEM, "flex-1")}>
+                <span>{t(`settings.agg.${a}`)}</span>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -400,7 +401,7 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
           value={widget.display.format}
           onValueChange={(v) => v && setDisplay({ format: v as NumberFormat })}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full min-w-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
@@ -435,7 +436,7 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
       )}
 
       {def.settings.caption && (
-        <div className="grid grid-cols-2 gap-3">
+        <FieldRow min={10}>
           <Field label={t("settings.captionTh")} htmlFor="w-cap-th">
             <Input
               id="w-cap-th"
@@ -450,7 +451,7 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
               onChange={(e) => setDisplay({ caption: { th: widget.display.caption?.th ?? "", en: e.target.value } })}
             />
           </Field>
-        </div>
+        </FieldRow>
       )}
 
       {def.settings.plan && (
