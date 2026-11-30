@@ -99,3 +99,17 @@ Body shape = `Dashboard` in `lib/schema/dashboard.ts`. Example:
 
 Store the widget list as opaque JSON if you like; the frontend validates it with zod on read.
 `layout` is in grid units (12 columns).
+
+## Data-source setting (per product)
+
+Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret values**, only `secretRef` (the name of a server environment variable). Explained in docs/DATA-CONNECTIONS.md.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `GET` | `/products/{productId}/connection` | – | `ProductConnection`, or 404 when nothing is saved yet (the UI then shows defaults) |
+| `PUT` | `/products/{productId}/connection` | `ProductConnection` | the saved `ProductConnection` (server sets `updatedAt`) |
+
+Only authorised managers may `PUT` it: it decides which URL the server calls and with which secret name.
+
+Webhook (when the `webhook` source is used): `POST /api/ingest/{productId}`, header `{signatureHeader}: sha256=<hex HMAC-SHA256 of the raw body>`,
+body `{ "metric": "etax.transactions", "period": "2025-04", "value": 322000 }`. Returns 204; 401 on a bad signature.

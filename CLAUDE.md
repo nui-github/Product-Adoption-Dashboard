@@ -17,6 +17,13 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Products and metric ids live in `lib/products/`. Metric ids are persisted in user dashboards: never rename an existing id.
 - Editor state lives in `lib/store/dashboard-store.ts` (zustand). Widgets read the store only through props/hooks shown there.
 
+## Data connection rules
+- A product's data source (REST / GraphQL / CSV or Sheets / Webhook / mock) is a `ProductConnection` (`lib/schema/connection.ts`), set per product on `/p/{id}/settings/data`. See docs/DATA-CONNECTIONS.md.
+- **Never store, log, display or send a secret value.** Auth holds only `secretRef`, the NAME of a server environment variable (`^[A-Z][A-Z0-9_]{1,63}$`). Values are read on the server only. Never put one in a `NEXT_PUBLIC_*` variable.
+- Real upstream calls run on the server (route handlers), never in the browser. A route that fetches a user-supplied URL must enforce https, a host allowlist, no private addresses, no redirects, a timeout and a size cap (SSRF).
+- Dashboards use mock data in this build even when a connection is saved. Don't present the simulated "Test connection" as a real test, and don't wire fetches into components: add them in `lib/data` / route handlers.
+- Build requests and read answers with `lib/connections/execute.ts` (pure); don't duplicate that logic.
+
 ## Performance rules
 - Viewers must not download edit-only or rarely used code. Heavy libraries (charts, grid editor,
   calendar, export) load through `next/dynamic` / `import()` — see "Loading performance" in docs/ARCHITECTURE.md.

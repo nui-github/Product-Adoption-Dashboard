@@ -50,6 +50,7 @@ Brand: Ai-BOX Brand CI 2025 (IBM Plex Sans Thai, navy/blue/green).
   number format, YoY/MoM comparison, colour, notes, plan shading
 - One date range for the whole dashboard, with quick ranges
 - Present mode (full screen, fits the screen), PNG and PDF export
+- Data-source settings per product: REST, GraphQL, CSV/Google Sheets, Webhook or mock (saved; real calls are for the developer)
 - Thai/English UI, light/dark theme
 
 ## Docs
@@ -60,6 +61,7 @@ Brand: Ai-BOX Brand CI 2025 (IBM Plex Sans Thai, navy/blue/green).
 | [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md) | Rules for AI coding assistants working on this repo |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, data flow, folder map |
 | [docs/API-CONTRACT.md](docs/API-CONTRACT.md) | Endpoints and JSON the frontend expects |
+| [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md) | Data-source settings: what exists, secrets, how to make the calls real, SSRF rules |
 | [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) | Colours, type, tokens, logo rules, chart palette |
 | [docs/ADD-WIDGET.md](docs/ADD-WIDGET.md) | Add a widget type |
 | [docs/ADD-PRODUCT.md](docs/ADD-PRODUCT.md) | Add a product and its metrics |

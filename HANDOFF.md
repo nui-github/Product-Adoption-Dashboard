@@ -10,6 +10,7 @@
 | ตัวเลขในกล่อง | **Mock** — `lib/data/mock/data.ts` (ม.ค.–เม.ย. 2025 จากสไลด์เดิม) |
 | การบันทึก dashboard | **localStorage** ของเบราว์เซอร์ — `lib/repositories/local-storage.ts` |
 | API provider / API repository | มีโครงพร้อม (`lib/data/api/provider.ts`, `lib/repositories/api.ts`) รอ endpoint จริง |
+| หน้าตั้งค่าแหล่งข้อมูลต่อ product (REST, GraphQL, CSV/Sheets, Webhook) | หน้าจอ, validation, การบันทึก เสร็จแล้ว (เก็บใน localStorage) **แต่ dashboard ยังใช้ mock ทุกกรณี** และ "ทดสอบการเชื่อมต่อ" เป็นการจำลอง (ดูหัวข้อ 8) |
 | Login / สิทธิ์ผู้ใช้ | ยังไม่มี |
 | Test อัตโนมัติ | ยังไม่มี (`lib/data/kpi.ts` เป็น pure function เหมาะเริ่มเขียน unit test ก่อน) |
 
@@ -89,3 +90,35 @@
   ก่อนใส่โลโก้ลูกค้าในรายงานที่ส่งออกหรือนำเสนอ ให้เช็กแนวทางการใช้ของแบรนด์ (`icon.guidelines`)
 - โลโก้ลูกค้าในสไลด์เดิม (KTC, H&M ฯลฯ) ยังไม่ได้ทำ ถ้าจะทำให้ใช้ `BrandIcon` และดูข้อจำกัดเรื่องเครื่องหมายการค้าข้างบน
 - อย่าเพิ่ม icon library อื่น (react-icons, heroicons, SVG วาดเอง)
+
+## 8. Data connections (ตั้งค่าแหล่งข้อมูลต่อ product)
+
+ผู้จัดการเข้าหน้า `/p/{productId}/settings/data` (ปุ่ม "ข้อมูล: …" ที่หน้ารายการ dashboard) เพื่อเลือกว่าตัวเลขของ product มาจากไหน
+ตั้งค่าครั้งเดียวต่อ product ทุก dashboard ของ product นั้นใช้ร่วมกัน
+
+| วิธี | ทิศทาง | ต้องกรอก |
+|---|---|---|
+| Mock (ค่าเริ่มต้น) | – | ไม่ต้องกรอก |
+| REST API | เราเรียกเขา | URL, method, query, headers, body, auth, ตำแหน่งตัวเลขใน JSON, ชื่อ metric ฝั่งต้นทาง |
+| GraphQL | เราเรียกเขา | endpoint, query, variables, headers, auth, ตำแหน่งตัวเลข, ชื่อ metric ฝั่งต้นทาง |
+| CSV / Google Sheets | เราอ่านไฟล์ | อัปโหลด CSV หรือลิงก์ชีตที่เผยแพร่เป็น CSV, คอลัมน์เดือน, คอลัมน์ของแต่ละ metric |
+| Webhook | เขาส่งมาที่เรา | ชื่อ header ลายเซ็น และชื่อตัวแปร secret สำหรับเซ็น |
+
+**ที่ตกลงไว้ (ห้ามเปลี่ยนโดยไม่ถามเจ้าของงาน)**
+- ตั้งค่าต่อ product ไม่ใช่ต่อ dashboard
+- **เก็บแต่ "ชื่อตัวแปร secret" เช่น `ETAX_API_KEY` ไม่เก็บค่าจริง** ฟอร์มปฏิเสธข้อความที่ไม่ใช่ชื่อตัวแปร (ตัวพิมพ์ใหญ่ ตัวเลข `_`)
+  ค่าจริงตั้งใน Vercel → Environment Variables และอ่านฝั่ง server เท่านั้น ห้ามใส่ secret ในตัวแปร `NEXT_PUBLIC_*`
+- เวอร์ชันนี้ dashboard ใช้ mock ทั้งหมด การตั้งค่าถูกบันทึกแต่ยังไม่ถูกนำไปเรียก API จริง
+
+**สิ่งที่ dev ต้องทำ (รายละเอียดและโค้ดตัวอย่างอยู่ใน [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md))**
+1. เก็บ `ProductConnection` ฝั่ง backend (`GET/PUT /products/{id}/connection`) แล้วสลับ `NEXT_PUBLIC_DASHBOARD_STORE=api`
+2. ทำ route handler ฝั่ง server ที่โหลดค่าตั้งไว้ → `buildRequest()` → `fetch` → `extractSeries()` (ฟังก์ชัน pure อยู่ใน `lib/connections/execute.ts` พร้อมใช้)
+3. **ป้องกัน SSRF ฝั่ง server (จำเป็น):** อนุญาตเฉพาะ https และโฮสต์ใน allowlist, ปฏิเสธ IP ภายใน/loopback/169.254.169.254, ห้าม follow redirect, ตั้ง timeout และจำกัดขนาด response, ห้ามส่ง error/header ของต้นทางกลับไปที่เบราว์เซอร์
+4. เปลี่ยนขั้น "ทดสอบการเชื่อมต่อ" (`lib/connections/test-connection.ts`) จากจำลองเป็นเรียก server route จริง
+5. ถ้าใช้ Webhook ต้องสร้าง `POST /api/ingest/{productId}` (ตรวจลายเซ็น HMAC-SHA256 บน raw body ก่อน parse); ถ้าใช้ CSV ต้องเก็บไฟล์และ parse ฝั่ง server
+6. ใส่ login และตรวจสิทธิ์ก่อนอนุญาตให้แก้การตั้งค่านี้ (มันกำหนดว่า server จะยิงไปที่ไหน)
+
+**ข้อควรรู้เรื่องหน้าจอ**
+- "ทดสอบการเชื่อมต่อ" เป็นการจำลอง: ตรวจว่ากรอกครบ, สร้าง request, แสดงตัวอย่างคำตอบที่ต้นทางควรส่งกลับ (สร้างจาก mapping เอง จึงพิสูจน์ไม่ได้ว่า mapping ตรงกับ API จริง)
+- ส่วน "ลอง mapping กับคำตอบจริง" ใช้งานได้จริง: วาง JSON ที่ API ส่งกลับ ระบบลอง mapping ในเบราว์เซอร์และบอกว่าอ่านได้กี่เดือน หรือ path ผิด
+- อัปโหลด CSV อ่านแค่แถวหัวคอลัมน์ในเบราว์เซอร์ ไม่เก็บไฟล์ ไม่ส่งไปไหน
