@@ -38,7 +38,7 @@ Copy `.env.example` to `.env.local`. Every variable is optional while you use mo
 ## Stack
 
 Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui (Base UI) ·
-react-grid-layout · Recharts · zustand · zod · next-themes · html-to-image + jsPDF.
+lucide-react (UI icons) · Simple Icons (brand logos) · react-grid-layout · Recharts · zustand · zod · next-themes · html-to-image + jsPDF.
 Brand: Ai-BOX Brand CI 2025 (IBM Plex Sans Thai, navy/blue/green).
 
 ## Features

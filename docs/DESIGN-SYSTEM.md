@@ -50,13 +50,34 @@ months after the selected range shaded as **Plan** when "show plan" is on.
 
 ## Type
 
-IBM Plex Sans Thai (300–700) via `next/font/google`, variable `--font-plex`. One family for
+IBM Plex Sans Thai (400–700) via `next/font/google`, variable `--font-plex`. One family for
 everything. KPI numbers: bold, tabular figures, tight tracking, size from the tile
 (`clamp(2rem, min(40cqh, 30cqw), 9rem)`). Titles are sentence case, not all caps.
 
 ## Radius and spacing
 
 `--radius: 12px` (= `--aibox-radius-4`). Tiles use `rounded-xl`. Grid gap 12px.
+
+## Icons
+
+Two sources, each for one job. Don't mix them and don't add a third.
+
+| What | Source | How |
+|---|---|---|
+| UI icons: buttons, menus, status, arrows, widget types | **lucide-react** | `import { Download } from "lucide-react"` (shadcn is configured with `iconLibrary: lucide`) |
+| Third-party brand logos: GitHub, Line, Google, a customer's brand | **Simple Icons** (`simple-icons`, CC0) | `import { siGithub } from "simple-icons"` then `<BrandIcon icon={siGithub} />` |
+| Ai-BOX's own logo and box mark | Brand CI SVGs in `public/brand/` | `ProductLogo`, `BoxMark` — not in Simple Icons |
+
+`BrandIcon` (`components/brand/brand-icon.tsx`):
+- `color="current"` (default) follows the text colour, so it works in light and dark. `color="brand"` uses the
+  brand's official hex; some brands are near-black or near-white and disappear on one theme, so use it only on a surface you control.
+- It sets an accessible name from the brand title; pass `title=""` when a visible label sits next to it.
+- Size with `className` (`size-5` default).
+- Always import by name. Importing everything or resolving a slug at runtime bundles ~3,500 icons
+  (checked: four named icons add about 2 kB to a route; no other icon reaches the client bundle).
+- A brand that isn't in Simple Icons (or was removed for legal reasons): show its name as text. Don't draw or recolour a logo.
+  Simple Icons are only the logos' shapes; each brand's trademark rules still apply, so check a brand's guidelines
+  before putting its logo in a customer-facing or exported report (`icon.guidelines` links to them when known).
 
 ## Logo
 

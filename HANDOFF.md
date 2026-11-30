@@ -44,6 +44,7 @@
 | เพิ่มชนิดกล่อง (bar, donut, table…) | [docs/ADD-WIDGET.md](docs/ADD-WIDGET.md) |
 | เพิ่ม layout template | `lib/templates/index.ts` |
 | เปลี่ยนสี / ฟอนต์ | `app/globals.css` (อ่าน [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) ก่อน) |
+| ใส่ไอคอน | UI icon ใช้ `lucide-react`; โลโก้แบรนด์ใช้ `BrandIcon` + Simple Icons (ดูหัวข้อ 7) |
 | ข้อความบนหน้าจอ | `lib/i18n/dictionaries.ts` (ต้องมีทั้ง `en` และ `th`) |
 | กฎคำนวณ YoY / MoM | `lib/data/kpi.ts` |
 
@@ -72,3 +73,19 @@
 4. ทำ dashboard storage ฝั่ง backend แล้วสลับ `NEXT_PUBLIC_DASHBOARD_STORE=api`
 5. ใส่ auth
 6. เขียน unit test ให้ `lib/data/kpi.ts` และ e2e ง่ายๆ สำหรับ flow สร้าง dashboard
+
+## 7. กฎเรื่องไอคอน (ตกลงไว้ ห้ามผสม)
+
+| ใช้กับ | แหล่ง | วิธีใช้ |
+|---|---|---|
+| ไอคอน UI (ปุ่ม, เมนู, สถานะ, ลูกศร) | **lucide-react** | `import { Download } from "lucide-react"` |
+| โลโก้แบรนด์ภายนอก (GitHub, Line, Google, แบรนด์ลูกค้า ฯลฯ) | **Simple Icons** | `import { siGithub } from "simple-icons"` แล้ว `<BrandIcon icon={siGithub} />` |
+| โลโก้ Ai-BOX เอง | ไฟล์ SVG ใน `public/brand/` | `ProductLogo`, `BoxMark` (ไม่อยู่ใน Simple Icons) |
+
+- **import ทีละชื่อเสมอ** ห้าม `import *` หรือหาไอคอนจาก slug ตอนรันไทม์ เพราะจะลากไอคอนทั้ง ~3,500 ตัวเข้า bundle
+  (ทดสอบแล้ว: ใช้ 4 ไอคอนเพิ่มแค่ ~2 kB)
+- แบรนด์ที่ไม่มีใน Simple Icons ให้แสดงเป็นชื่อตัวอักษรแทน ห้ามวาดเองหรือเปลี่ยนสีโลโก้
+- Simple Icons เป็นแค่รูปทรงโลโก้ (CC0) แต่เครื่องหมายการค้ายังเป็นของแบรนด์นั้น
+  ก่อนใส่โลโก้ลูกค้าในรายงานที่ส่งออกหรือนำเสนอ ให้เช็กแนวทางการใช้ของแบรนด์ (`icon.guidelines`)
+- โลโก้ลูกค้าในสไลด์เดิม (KTC, H&M ฯลฯ) ยังไม่ได้ทำ ถ้าจะทำให้ใช้ `BrandIcon` และดูข้อจำกัดเรื่องเครื่องหมายการค้าข้างบน
+- อย่าเพิ่ม icon library อื่น (react-icons, heroicons, SVG วาดเอง)

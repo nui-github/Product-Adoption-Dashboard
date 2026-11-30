@@ -24,6 +24,13 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Schema uses `zod/mini` (functional API: `z.optional(x)`, `z._default(x, v)`, `.check(z.minLength(1))`), not full `zod`.
 
 ## UI rules
+- **Icons: two sources only, never mixed.** UI icons (buttons, menus, status, arrows) come from
+  `lucide-react`. Third-party **brand logos** (GitHub, Line, Google, a customer's brand…) come from
+  **Simple Icons** through `<BrandIcon icon={siGithub} />` (`components/brand/brand-icon.tsx`).
+  Import brand icons by name (`import { siGithub } from "simple-icons"`); never `import *` or look one up by
+  a slug string at runtime (that bundles all ~3,500). Brand missing from Simple Icons → show its name as
+  text; don't hand-draw or recolour a logo. Ai-BOX's own logo is not a Simple Icon: use `ProductLogo` / `BoxMark`.
+  Don't add other icon packages (react-icons, heroicons, inline SVG icons). Details: docs/DESIGN-SYSTEM.md → Icons.
 - shadcn components are Base UI: use `render={<Link …/>}` (with `nativeButton={false}` on `Button`), not `asChild`.
   `Select` needs `items` for `SelectValue` to show labels; `ToggleGroup` value is an array.
 - Add components with `npx shadcn@latest add <name>`; don't hand-edit `components/ui/*` except to add a documented prop.
