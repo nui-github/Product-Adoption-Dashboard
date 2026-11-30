@@ -1,0 +1,34 @@
+# CLAUDE.md — rules for AI assistants on this repo
+
+Ai-BOX Product Adoption Dashboard: Next.js 15 App Router, React 19, TypeScript,
+Tailwind 4, shadcn/ui on **Base UI** (not Radix), react-grid-layout, Recharts.
+Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
+
+## Commands
+- `npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck`
+- Run `npm run typecheck && npm run lint && npm run build` before saying work is done.
+
+## Architecture rules
+- Pages in `app/` stay thin: validate params, render one component from `components/dashboard/`.
+- UI never calls `fetch` directly. Numbers come from `dataProvider` (`lib/data`); saved
+  dashboards from `dashboardRepository` (`lib/repositories`). New backends = new provider/repository, not new fetches in components.
+- The dashboard shape is defined once in `lib/schema/dashboard.ts` (zod). Change it there and in `docs/API-CONTRACT.md` together.
+- Widget types are registered in `components/widgets/registry.tsx`. Follow `docs/ADD-WIDGET.md`.
+- Products and metric ids live in `lib/products/`. Metric ids are persisted in user dashboards: never rename an existing id.
+- Editor state lives in `lib/store/dashboard-store.ts` (zustand). Widgets read the store only through props/hooks shown there.
+
+## UI rules
+- shadcn components are Base UI: use `render={<Link …/>}` (with `nativeButton={false}` on `Button`), not `asChild`.
+  `Select` needs `items` for `SelectValue` to show labels; `ToggleGroup` value is an array.
+- Add components with `npx shadcn@latest add <name>`; don't hand-edit `components/ui/*` except to add a documented prop.
+- Every user-visible string goes through `useI18n().t()` with keys in `lib/i18n/dictionaries.ts` (both `en` and `th`).
+  Stored text (widget titles, notes) is `{ th, en }` and read with `l()`.
+- Colours: only theme tokens (`bg-primary`, `text-muted-foreground`, `--tile-*`, `--chart-*`, `brand-*`). No raw hex in components.
+- Chart series use `--chart-1..4` in fixed order; max 4 series per chart. Re-validate the palette if you change it (docs/DESIGN-SYSTEM.md).
+- Logo: `ProductLogo` only. Never recolour, stretch, or rebuild the Ai-BOX wordmark.
+- Keep the quality floor: keyboard focus visible, aria-labels on icon buttons, colour never the only signal (arrows on change badges).
+
+## Don't
+- Don't put secrets in `NEXT_PUBLIC_*` variables. Server-only calls go in `app/api/**/route.ts`.
+- Don't upgrade Tailwind past 4.1.x without checking Node ≥ 20.19 on every dev machine (see HANDOFF.md).
+- Don't commit `.env*.local`.

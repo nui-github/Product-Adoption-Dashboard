@@ -1,0 +1,101 @@
+# API contract
+
+What the frontend expects when `NEXT_PUBLIC_DATA_MODE=api` and
+`NEXT_PUBLIC_DASHBOARD_STORE=api`. Paths are relative to `NEXT_PUBLIC_API_BASE_URL`.
+Code: `lib/data/api/provider.ts`, `lib/repositories/api.ts`. Types: `lib/data/types.ts`,
+`lib/schema/dashboard.ts`.
+
+Conventions: JSON, dates `YYYY-MM-DD` (inclusive), months `YYYY-MM`, numbers as numbers,
+missing data as `null` (never `0`). Errors: non-2xx status; the UI shows "Couldn't load data" with a retry.
+Requests send cookies (`credentials: "include"`).
+
+## Metrics
+
+### `GET /products/{productId}/metrics/{metricId}/series`
+
+Query: `from`, `to`, `interval=month`
+
+```json
+{
+  "points": [
+    { "period": "2025-01", "value": 321000 },
+    { "period": "2025-02", "value": 401000 },
+    { "period": "2025-05", "value": null }
+  ]
+}
+```
+Return one point per month from `from` to `to`, in order, including months with no data (`null`).
+
+### `GET /products/{productId}/kpi`
+
+Query: `metrics` (comma-separated ids, summed month by month), `aggregation` (`sum` | `latest` | `avg`), `from`, `to`
+
+```json
+{ "value": 1395000, "yoy": 1.228, "mom": -0.0826, "asOf": "2025-04" }
+```
+
+| Field | Rule |
+|---|---|
+| `value` | aggregate of the months in range |
+| `yoy` | `value / (same range one year earlier) − 1`; `null` if no data or divisor 0 |
+| `mom` | `last month with data / the month before − 1`; `null` if not computable |
+| `asOf` | last month in range that has data |
+
+If the backend only offers series, implement this endpoint in a Next.js route handler with
+`computeKpi()` from `lib/data/kpi.ts`.
+
+### Metric ids (Ai-BOX)
+
+Defined in `lib/products/ai-box.ts`. `kind: stock` → default aggregation `latest`; `kind: flow` → `sum`.
+
+| id | kind | meaning |
+|---|---|---|
+| `clients.total` | stock | all clients |
+| `clients.golive` | flow | clients that went live in the month |
+| `clients.pending` | stock | signed, not live yet |
+| `etax.clients.live` / `.waiting` | stock | E-TAX live / waiting on-board |
+| `etax.clients.new` | flow | new E-TAX clients |
+| `etax.transactions` | flow | E-TAX transactions |
+| `vrt.clients.live` / `.waiting` / `.new`, `vrt.transactions` | | same for VRT |
+| `doc2sign.clients.live` / `.waiting` / `.new` | | same for Doc2Sign |
+| `doc2sign.users` | stock | Doc2Sign users |
+| `doc2sign.envelopes` | flow | envelopes sent |
+| `doc2sign.files` | flow | Drive files |
+
+## Dashboards
+
+Body shape = `Dashboard` in `lib/schema/dashboard.ts`. Example:
+
+```json
+{
+  "id": "7539b5a8",
+  "productId": "ai-box",
+  "name": { "th": "ภาพรวมการใช้งาน", "en": "Adoption overview" },
+  "templateId": "executive",
+  "dateRange": { "from": "2025-01-01", "to": "2025-04-30" },
+  "footer": "CONFIDENTIAL : NETBAY PUBLIC COMPANY LIMITED",
+  "widgets": [
+    {
+      "id": "a1b2c3d4",
+      "type": "kpi",
+      "title": { "th": "ลูกค้าทั้งหมด", "en": "Total clients" },
+      "source": { "productId": "ai-box", "metricIds": ["clients.total"], "aggregation": "latest" },
+      "display": { "variant": "navy", "format": "full", "compare": ["yoy"], "showPlan": false, "showValues": true,
+                   "caption": { "th": "สิ้นปี 2024 = 50", "en": "End of 2024 = 50" } },
+      "layout": { "x": 0, "y": 0, "w": 2, "h": 6 }
+    }
+  ],
+  "createdAt": "2026-11-30T03:00:00.000Z",
+  "updatedAt": "2026-11-30T03:00:00.000Z"
+}
+```
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `GET` | `/dashboards?productId=ai-box` | – | `{ "items": Dashboard[] }` newest first |
+| `GET` | `/dashboards/{id}` | – | `Dashboard` or 404 |
+| `PUT` | `/dashboards/{id}` | `Dashboard` | saved `Dashboard` (create or replace; server may set `updatedAt`) |
+| `DELETE` | `/dashboards/{id}` | – | 204 |
+
+Store the widget list as opaque JSON if you like; the frontend validates it with zod on read.
+`layout` is in grid units (12 columns).

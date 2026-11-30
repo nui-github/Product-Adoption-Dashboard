@@ -1,0 +1,31 @@
+import { computeKpi, monthsInRange, shiftRange, sumSeries } from "../kpi";
+import type { DataProvider, KpiQuery, SeriesPoint, SeriesQuery } from "../types";
+import { mockData } from "./data";
+
+/** Simulated network latency so loading states are visible during design review. */
+const LATENCY_MS = 250;
+const wait = () => new Promise((r) => setTimeout(r, LATENCY_MS));
+
+function readSeries({ productId, metricId, range }: SeriesQuery): SeriesPoint[] {
+  const metric = mockData[productId]?.[metricId] ?? {};
+  return monthsInRange(range).map((period) => {
+    const [y, m] = period.split("-");
+    const value = metric[y]?.[Number(m) - 1];
+    return { period, value: value ?? null };
+  });
+}
+
+export const mockProvider: DataProvider = {
+  async getSeries(query) {
+    await wait();
+    return readSeries(query);
+  },
+
+  async getKpi({ productId, metricIds, aggregation, range }: KpiQuery) {
+    await wait();
+    const read = (r: typeof range) =>
+      sumSeries(metricIds.map((metricId) => readSeries({ productId, metricId, range: r })));
+    const withPrevRange = { from: shiftRange(range, -1).from, to: range.to };
+    return computeKpi(read(range), read(shiftRange(range, -12)), read(withPrevRange), aggregation);
+  },
+};

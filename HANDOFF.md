@@ -1,0 +1,74 @@
+# Hand-off — Ai-BOX Product Adoption Dashboard
+
+สำหรับ dev ที่รับงานต่อ (อ่านไฟล์นี้ก่อน แล้วค่อยอ่าน `docs/`)
+
+## 1. สถานะตอนส่งมอบ
+
+| ส่วน | สถานะ |
+|---|---|
+| UI ทั้งหมด (list, สร้าง, แก้ไข, ตั้งค่ากล่อง, present, export, TH/EN, dark) | เสร็จ ใช้งานได้ |
+| ตัวเลขในกล่อง | **Mock** — `lib/data/mock/data.ts` (ม.ค.–เม.ย. 2025 จากสไลด์เดิม) |
+| การบันทึก dashboard | **localStorage** ของเบราว์เซอร์ — `lib/repositories/local-storage.ts` |
+| API provider / API repository | มีโครงพร้อม (`lib/data/api/provider.ts`, `lib/repositories/api.ts`) รอ endpoint จริง |
+| Login / สิทธิ์ผู้ใช้ | ยังไม่มี |
+| Test อัตโนมัติ | ยังไม่มี (`lib/data/kpi.ts` เป็น pure function เหมาะเริ่มเขียน unit test ก่อน) |
+
+## 2. สิ่งที่ต้องทำเพื่อต่อข้อมูลจริง (checklist)
+
+1. **ตกลง metric id กับ backend** — รายการอยู่ใน `lib/products/ai-box.ts` (เช่น `etax.transactions`).
+   id เหล่านี้ถูกเก็บใน dashboard ที่ผู้ใช้บันทึก **ห้ามเปลี่ยนชื่อ** หลังขึ้น production (ถ้าจำเป็นต้องเขียน migration)
+2. **ทำ endpoint ตาม [docs/API-CONTRACT.md](docs/API-CONTRACT.md)**
+   - `GET /products/:productId/metrics/:metricId/series` — รายเดือน
+   - `GET /products/:productId/kpi` — ตัวเลขรวม + YoY/MoM (หรือให้ frontend คำนวณเองจาก series ก็ได้ ดูข้อ 4)
+   - `GET/PUT/DELETE /dashboards` — เก็บ config dashboard
+3. **เปิดใช้ API**: ตั้ง `.env.local`
+   ```
+   NEXT_PUBLIC_DATA_MODE=api
+   NEXT_PUBLIC_DASHBOARD_STORE=api
+   NEXT_PUBLIC_API_BASE_URL=/api
+   ```
+4. **ถ้า API ต้องใช้ secret key** ห้ามใส่ใน `NEXT_PUBLIC_*` — สร้าง route handler ใน `app/api/.../route.ts`
+   ให้เรียก upstream ฝั่ง server แล้วตั้ง `NEXT_PUBLIC_API_BASE_URL=/api`
+   ถ้า backend ไม่อยากคำนวณ KPI ให้ route handler เรียก series แล้วใช้ `computeKpi()` จาก `lib/data/kpi.ts`
+5. **Auth**: provider ใช้ `fetch(..., { credentials: "include" })` อยู่แล้ว (cookie session).
+   ถ้าใช้ Bearer token ให้เพิ่ม header ใน `getJson()` / `request()` สองไฟล์นี้ที่เดียว
+6. **ย้าย dashboard จาก localStorage** (ถ้ามีคนใช้ไปแล้ว): key `aibox-adoption:dashboards:v1` เป็น JSON array ตาม schema `Dashboard`
+7. ลบ product ตัวอย่าง `lib/products/sample-saas.ts` และ mock ของมัน เมื่อมี product จริงตัวที่สอง
+
+## 3. จุดที่ dev มักต้องแก้ และไฟล์ที่เกี่ยวข้อง
+
+| อยากทำ | แก้ที่ |
+|---|---|
+| เพิ่ม metric | `lib/products/<product>.ts` (+ mock ใน `lib/data/mock/data.ts`) |
+| เพิ่ม product | [docs/ADD-PRODUCT.md](docs/ADD-PRODUCT.md) |
+| เพิ่มชนิดกล่อง (bar, donut, table…) | [docs/ADD-WIDGET.md](docs/ADD-WIDGET.md) |
+| เพิ่ม layout template | `lib/templates/index.ts` |
+| เปลี่ยนสี / ฟอนต์ | `app/globals.css` (อ่าน [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) ก่อน) |
+| ข้อความบนหน้าจอ | `lib/i18n/dictionaries.ts` (ต้องมีทั้ง `en` และ `th`) |
+| กฎคำนวณ YoY / MoM | `lib/data/kpi.ts` |
+
+## 4. กฎคำนวณที่ตกลงไว้ (ต้องตรงกับ backend)
+
+- **flow metric** (ธุรกรรม, ลูกค้าใหม่) รวมหลายเดือนด้วย `sum`; **stock metric** (ลูกค้าทั้งหมด, ผู้ใช้) ใช้ `latest`
+- **YoY** = ค่าช่วงที่เลือก ÷ ค่าช่วงเดียวกันปีก่อน − 1
+- **MoM** = เดือนล่าสุดที่มีข้อมูล ÷ เดือนก่อนหน้า − 1
+- ตัวหารเป็น 0 หรือไม่มีข้อมูล ให้ส่ง `null` (UI แสดงเป็น "–")
+- KPI ที่เลือกหลาย metric = บวกกันรายเดือนก่อนแล้วค่อยรวม
+
+## 5. ข้อจำกัดที่รู้อยู่
+
+- Layout ที่บันทึกคือ layout เดสก์ท็อป 12 คอลัมน์ (กว้าง ≥ 1100px) เท่านั้น; แท็บเล็ต/มือถือจัดเรียงให้อัตโนมัติ
+  และแก้ layout ได้เฉพาะบนจอกว้าง
+- Export ใช้ html-to-image ฝั่ง client: ถ้าภายหลังใส่รูปจากโดเมนอื่น (เช่นโลโก้ลูกค้า) ต้องเปิด CORS ให้รูปนั้น ไม่งั้นรูปจะหายจากไฟล์
+- Present mode ใช้ Fullscreen API; ถ้าเบราว์เซอร์ไม่อนุญาต (เช่นใน iframe) จะเป็น overlay เต็มหน้าต่างแทน
+- Mock data มีถึง เม.ย. 2025 เท่านั้น ปุ่มช่วงเวลาลัดจึงอิงวันที่ 30 เม.ย. 2025 (`dataAsOf()` ใน `lib/data/index.ts`); โหมด API จะใช้วันที่จริง
+- ใช้ Tailwind 4.1.18 (pin ไว้) เพราะ 4.2+ ต้องการ Node ≥ 20.19 และเครื่อง dev บางเครื่องยังเป็น 20.12
+
+## 6. ลำดับงานแนะนำ
+
+1. รันโปรเจ็ค ลองสร้าง/แก้/present dashboard ให้เห็นภาพ
+2. ตกลง metric id + contract กับ backend
+3. ทำ route handler `/api/*` (หรือชี้ไป backend ตรง) แล้วสลับ `NEXT_PUBLIC_DATA_MODE=api`
+4. ทำ dashboard storage ฝั่ง backend แล้วสลับ `NEXT_PUBLIC_DASHBOARD_STORE=api`
+5. ใส่ auth
+6. เขียน unit test ให้ `lib/data/kpi.ts` และ e2e ง่ายๆ สำหรับ flow สร้าง dashboard

@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-plex), "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-plex), "IBM Plex Sans Thai", system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Ai-BOX brand tokens (Brand CI Guideline 2025 v1.0)
+ *   Navy  #010136 · Blue #1F5DF9 · Green #16EA9E · Gray #666666 · White #FFFFFF
+ *   Gradient #1F5DF9 -> #16EA9E
+ * Radius follows aibox-design-system (--aibox-radius-3 = 8px, -4 = 12px, -5 = 16px).
+ * See docs/DESIGN-SYSTEM.md before changing anything here.
+ */
+@theme {
+  --color-brand-navy: #010136;
+  --color-brand-navy-2: #0b1a5c;
+  --color-brand-blue: #1f5df9;
+  --color-brand-green: #16ea9e;
+  --color-brand-gray: #666666;
+  --color-brand-sky: #e8f0ff;
+  --color-brand-mint: #e3fbf2;
+  --color-trend-up: #16ea9e;
+  --color-trend-up-ink: #04583a;
+  --color-trend-down: #f47b20;
+  --color-trend-down-ink: #ffffff;
+}
+
+:root {
+  --radius: 0.75rem;
+
+  --background: #f4f7fd;
+  --foreground: #010136;
+  --card: #ffffff;
+  --card-foreground: #010136;
+  --popover: #ffffff;
+  --popover-foreground: #010136;
+  --primary: #1f5df9;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f0ff;
+  --secondary-foreground: #010136;
+  --muted: #eef2fa;
+  --muted-foreground: #5b6180;
+  --accent: #e8f0ff;
+  --accent-foreground: #010136;
+  --destructive: #d92d20;
+  --border: #dde4f2;
+  --input: #d3dbec;
+  --ring: #1f5df9;
+
+  /* chart series — run through the dataviz palette validator (lightness band, CVD,
+     contrast >= 3:1) against --card in each theme. Re-run it if you change them. */
+  --chart-1: #1f5df9;
+  --chart-2: #0b8f62;
+  --chart-3: #cf5d0c;
+  --chart-4: #9b3fc9;
+  --chart-5: #8a90a8;
+  --chart-plan: rgb(22 234 158 / 0.12);
+  --chart-grid: #e6ebf5;
+
+  /* widget surfaces (KPI tiles) */
+  --tile-navy-from: #0b2a8a;
+  --tile-navy-to: #010136;
+  --tile-navy-fg: #ffffff;
+  --tile-sky: #e8f0ff;
+  --tile-sky-fg: #010136;
+  --tile-mint: #dcfaee;
+  --tile-mint-fg: #010136;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #010136;
+  --sidebar-primary: #1f5df9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8f0ff;
+  --sidebar-accent-foreground: #010136;
+  --sidebar-border: #dde4f2;
+  --sidebar-ring: #1f5df9;
+}
+
+.dark {
+  --background: #050526;
+  --foreground: #eef1ff;
+  --card: #0c0f3a;
+  --card-foreground: #eef1ff;
+  --popover: #0f1345;
+  --popover-foreground: #eef1ff;
+  --primary: #4a7dff;
+  --primary-foreground: #ffffff;
+  --secondary: #171c55;
+  --secondary-foreground: #eef1ff;
+  --muted: #141850;
+  --muted-foreground: #9ea4c8;
+  --accent: #1a2060;
+  --accent-foreground: #eef1ff;
+  --destructive: #ff6b5e;
+  --border: #20265f;
+  --input: #262c6a;
+  --ring: #4a7dff;
+
+  --chart-1: #4f7fff;
+  --chart-2: #0c9e6d;
+  --chart-3: #d46a17;
+  --chart-4: #cc55c8;
+  --chart-5: #7d83a8;
+  --chart-plan: rgb(22 234 158 / 0.08);
+  --chart-grid: #1b2160;
+
+  --tile-navy-from: #1f5df9;
+  --tile-navy-to: #0a1a7a;
+  --tile-navy-fg: #ffffff;
+  --tile-sky: #121a5c;
+  --tile-sky-fg: #eef1ff;
+  --tile-mint: #0c3a3a;
+  --tile-mint-fg: #eef1ff;
+
+  --sidebar: #0c0f3a;
+  --sidebar-foreground: #eef1ff;
+  --sidebar-primary: #4a7dff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #171c55;
+  --sidebar-accent-foreground: #eef1ff;
+  --sidebar-border: #20265f;
+  --sidebar-ring: #4a7dff;
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+@layer base {
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+/* react-grid-layout: brand the placeholder and resize handle */
+.react-grid-item.react-grid-placeholder {
+  background: var(--primary) !important;
+  opacity: 0.12 !important;
+  border-radius: var(--radius-xl);
+}
+.react-grid-item > .react-resizable-handle { z-index: 5; }
+.react-grid-item > .react-resizable-handle::after {
+  border-color: var(--muted-foreground) !important;
+}
+.dashboard-static .react-resizable-handle { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .react-grid-item { transition: none !important; }
+}
