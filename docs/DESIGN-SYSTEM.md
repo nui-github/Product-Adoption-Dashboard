@@ -58,6 +58,12 @@ everything. KPI numbers: bold, tabular figures, tight tracking, size from the ti
 
 `--radius: 12px` (= `--aibox-radius-4`). Tiles use `rounded-xl`. Grid gap 12px.
 
+## Scrollbars
+
+Inner scroll areas (the widget settings panel) hide their scrollbar until the area is used: add the class `scroll-hover`
+(`app/globals.css`). The thumb appears while the pointer is over the area or keyboard focus is inside it; a thin track is always
+reserved so nothing shifts when it appears. The page's own scrollbar is left as the browser draws it.
+
 ## Icons
 
 Two sources, each for one job. Don't mix them and don't add a third.

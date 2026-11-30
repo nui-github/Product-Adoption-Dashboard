@@ -243,7 +243,7 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
   );
 
   return (
-    <div className="grid flex-1 content-start gap-5 overflow-y-auto p-4">
+    <div className="grid flex-1 content-start gap-5 scroll-hover overflow-y-auto p-4">
       <Field label={t("settings.type")}>
         <ToggleGroup
           variant="outline"
