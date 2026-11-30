@@ -22,5 +22,10 @@ export function FieldRow({ min = 9, className, children }: { min?: number; class
 /**
  * Toggle buttons in the panel wrap their label onto a second line instead of cutting it off, so a narrow panel
  * (300px) still shows every word. (Dropdowns, whose full value is in the list, truncate with "…" instead.)
+ *
+ * `self-stretch` makes every button in a row as tall as the tallest one (the group centres its items by
+ * default, so a button whose label wraps would otherwise be taller than its neighbour). Use it together
+ * with `flex-1` (equal widths) inside a full-width group.
  */
-export const WRAP_ITEM = "h-auto min-h-8 min-w-0 px-2 py-1 text-center leading-tight whitespace-normal [overflow-wrap:anywhere]";
+export const WRAP_ITEM =
+  "h-auto min-h-8 min-w-0 self-stretch px-2 py-1 text-center leading-tight whitespace-normal [overflow-wrap:anywhere]";

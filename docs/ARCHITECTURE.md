@@ -71,10 +71,10 @@ Two grids, same geometry (`components/dashboard/grid-layout.ts`):
     and the page's `lg:pr-[var(--panel-w)]` both read that variable. Limits live in `lib/panel-size.ts`.
   - **Responsive inside the panel:** its width is 300-720px (drag) or 375-448px (overlay), so layout can't use viewport breakpoints.
     `FieldRow` (`components/widgets/settings/field-row.tsx`) puts fields side by side only when there is room (`auto-fit`/`minmax`);
-    fields are `min-w-0`; dropdown values truncate; toggle buttons wrap their label (`WRAP_ITEM`); 4-choice toggles are 2 x 2.
+    fields are `min-w-0`; dropdown values truncate; toggle groups are full width and their buttons equal in width and height (`flex-1` + `WRAP_ITEM`, which also wraps the label); 4-choice toggles are a 2 x 2 grid with equal rows (`auto-rows-fr`).
     To check a change: open a text box with an image, then for each width (Home = 300, double-click = 448, End = 720 on the resize handle)
-    confirm no control extends past the form's right edge, no two controls intersect, the form has no horizontal scroll and no toggle label
-    is clipped (`scrollWidth > clientWidth`). This was run at 300/448/576/720px, Thai and English, for text, number and chart boxes,
+    confirm no control extends past the form's right edge, no two controls intersect, the form has no horizontal scroll no toggle label
+    is clipped (`scrollWidth > clientWidth`) and all buttons of a group have the same width and height (within 2px / 1px). This was run at 300/448/576/720px, Thai and English, for text, number and chart boxes,
     and at 375px and 768px in overlay mode.
 - Rows 40px, gaps 12px in both. Only the title bar's grip (`.widget-drag-handle`) starts a drag,
   so charts stay interactive.

@@ -218,7 +218,13 @@ function ImageEditor({ block, onChange }: { block: ContentBlock; onChange(patch:
 
       <FieldRow min={12}>
         <Field label={t("text.image.fit")}>
-          <ToggleGroup variant="outline" spacing={0} value={[block.fit]} onValueChange={(v) => v[0] && onChange({ fit: v[0] as ContentBlock["fit"] })}>
+          <ToggleGroup
+            variant="outline"
+            spacing={0}
+            value={[block.fit]}
+            onValueChange={(v) => v[0] && onChange({ fit: v[0] as ContentBlock["fit"] })}
+            className="w-full"
+          >
             <ToggleGroupItem value="contain" className={cn(WRAP_ITEM, "flex-1")}>
               <span>{t("text.image.contain")}</span>
             </ToggleGroupItem>
@@ -354,7 +360,7 @@ export function TextSettings({ widget, onChange }: { widget: Widget; onChange(pa
         spacing={items.length > 2 ? 2 : 0}
         value={[String(content[key])]}
         onValueChange={(v) => v[0] && setContent({ [key]: v[0] } as Partial<TextContent>)}
-        className={cn("w-full", items.length > 2 && "grid grid-cols-2")}
+        className={cn("w-full", items.length > 2 && "grid auto-rows-fr grid-cols-2")}
       >
         {items.map(([value, text]) => (
           <ToggleGroupItem key={String(value)} value={String(value)} className={cn(WRAP_ITEM, "flex-1")}>

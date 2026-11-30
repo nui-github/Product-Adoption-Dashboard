@@ -223,7 +223,7 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
           spacing={2}
           value={[widget.type]}
           onValueChange={(v) => v[0] && setType(v[0] as WidgetType)}
-          className="grid w-full grid-cols-2"
+          className="grid w-full auto-rows-fr grid-cols-2"
         >
           {widgetTypes.map((type) => {
             const Icon = widgetRegistry[type].icon;
@@ -422,9 +422,10 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
             spacing={0}
             value={widget.display.compare.filter((c) => c !== "none")}
             onValueChange={(v) => setDisplay({ compare: v.length ? (v as Comparison[]) : ["none"] })}
+            className="w-full max-w-48"
           >
-            <ToggleGroupItem value="yoy" className="px-4">{t("compare.yoy")}</ToggleGroupItem>
-            <ToggleGroupItem value="mom" className="px-4">{t("compare.mom")}</ToggleGroupItem>
+            <ToggleGroupItem value="yoy" className={cn(WRAP_ITEM, "flex-1")}>{t("compare.yoy")}</ToggleGroupItem>
+            <ToggleGroupItem value="mom" className={cn(WRAP_ITEM, "flex-1")}>{t("compare.mom")}</ToggleGroupItem>
           </ToggleGroup>
         </Field>
       )}
