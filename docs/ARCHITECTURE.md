@@ -76,8 +76,14 @@ Two grids, same geometry (`components/dashboard/grid-layout.ts`):
     confirm no control extends past the form's right edge, no two controls intersect, the form has no horizontal scroll no toggle label
     is clipped (`scrollWidth > clientWidth`) and all buttons of a group have the same width and height (within 2px / 1px). This was run at 300/448/576/720px, Thai and English, for text, number and chart boxes,
     and at 375px and 768px in overlay mode.
-- Rows 40px, gaps 12px in both. Only the title bar's grip (`.widget-drag-handle`) starts a drag,
-  so charts stay interactive.
+- Rows 40px, gaps 12px in both.
+- **Moving and resizing (edit mode)** are meant to be easy to hit:
+  - The **whole box** is the drag handle (`cursor-grab`); `draggableCancel=".widget-no-drag"` keeps the small buttons (settings, menu)
+    clickable. Charts still show tooltips while hovering. A box being carried gets a shadow; text inside boxes can't be selected
+    while editing. Put `widget-no-drag` on any new control you add inside a box.
+  - **Eight resize handles** (4 corners, 4 edges, `resizeHandles` in `grid-editor.tsx`), each with a ~26px hit area that reaches
+    8px outside the box, and a visible dot or bar (primary colour, white halo, so it shows on navy and light boxes) that grows under
+    the pointer. The CSS is at "Resize handles" in `app/globals.css`; its repeated `.react-grid-layout` class is deliberate, to beat the library CSS.
 
 ## Loading performance
 

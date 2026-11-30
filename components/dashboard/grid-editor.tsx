@@ -74,8 +74,9 @@ export function GridEditor({
           containerPadding={[6, 0]}
           isDraggable={canArrange}
           isResizable={canArrange}
-          draggableHandle=".widget-drag-handle"
-          resizeHandles={["se"]}
+          // The whole box is the handle; only its small buttons (class widget-no-drag) are not.
+          draggableCancel=".widget-no-drag"
+          resizeHandles={["se", "sw", "ne", "nw", "e", "w", "s", "n"]}
           compactType="vertical"
           onDragStop={(layout) => canArrange && applyLayout(layout)}
           onResizeStop={(layout) => canArrange && applyLayout(layout)}

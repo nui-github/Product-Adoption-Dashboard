@@ -40,9 +40,10 @@ interface Props {
 }
 
 /**
- * Shared shell for every widget: background, title, and (in edit mode) the drag
- * handle and widget menu. The drag handle has class `widget-drag-handle`, which
- * DashboardGrid passes to react-grid-layout as `draggableHandle`.
+ * Shared shell for every widget: background, title, and (in edit mode) a grip cue and the
+ * widget menu. In edit mode the whole box is the drag handle (GridEditor passes
+ * `draggableCancel=".widget-no-drag"` to react-grid-layout); small buttons inside it carry
+ * `widget-no-drag` so a click on them doesn't start a drag.
  */
 export function WidgetFrame({ title, variant, editing, selected, showTitle = true, onSettings, onDuplicate, onRemove, children }: Props) {
   const { t } = useI18n();
@@ -56,7 +57,7 @@ export function WidgetFrame({ title, variant, editing, selected, showTitle = tru
       className={cn(
         "@container relative flex h-full flex-col overflow-hidden rounded-xl border [container-type:size]",
         variantClass[variant],
-        editing && "ring-offset-background",
+        editing && "cursor-grab ring-offset-background active:cursor-grabbing",
         // A clear box has no background: show its outline while editing so it can be found and grabbed.
         editing && variant === "clear" && "border-dashed border-border",
         selected && "ring-2 ring-primary ring-offset-2",
@@ -76,17 +77,17 @@ export function WidgetFrame({ title, variant, editing, selected, showTitle = tru
         )}
       >
         {editing && (
-          <button
-            type="button"
+          // A cue that the box can be carried: the whole box is the drag handle (react-grid-layout), not just this.
+          <span
             data-export-ignore
+            title={t("grid.drag")}
             className={cn(
-              "widget-drag-handle flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md opacity-60 hover:bg-black/5 hover:opacity-100 active:cursor-grabbing dark:hover:bg-white/10",
+              "flex size-7 shrink-0 items-center justify-center rounded-md opacity-70",
               overlay ? cn("pointer-events-auto opacity-100", chip) : "-ml-2",
             )}
-            aria-label={t("grid.drag")}
           >
-            <GripVertical className="size-4" />
-          </button>
+            <GripVertical className="size-4" aria-hidden />
+          </span>
         )}
         {showTitle ? (
           <h3 className="min-w-0 flex-1 pt-1 text-sm leading-snug font-semibold text-balance @[260px]:text-base">
@@ -103,7 +104,7 @@ export function WidgetFrame({ title, variant, editing, selected, showTitle = tru
             <Button
               variant="ghost"
               size="icon-sm"
-              className="text-current hover:bg-black/5 dark:hover:bg-white/10"
+              className="widget-no-drag text-current hover:bg-black/5 dark:hover:bg-white/10"
               onClick={onSettings}
               aria-label={t("widget.settings")}
             >
@@ -115,7 +116,7 @@ export function WidgetFrame({ title, variant, editing, selected, showTitle = tru
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="text-current hover:bg-black/5 dark:hover:bg-white/10"
+                    className="widget-no-drag text-current hover:bg-black/5 dark:hover:bg-white/10"
                     aria-label={t("grid.more")}
                   />
                 }

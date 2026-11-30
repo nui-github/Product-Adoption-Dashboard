@@ -49,7 +49,8 @@ export function AppHeader({ productId, children }: { productId: string; children
           <SelectTrigger size="sm" aria-label={t("nav.product")} className="min-w-32 border-transparent font-semibold shadow-none hover:bg-muted">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false} align="start">
+          {/* As wide as the longest name (the trigger is narrow), within the screen. */}
+          <SelectContent alignItemWithTrigger={false} align="start" className="w-max min-w-48 max-w-[min(24rem,calc(100vw-1rem))]">
             {products.map((p) => (
               <SelectItem key={p.id} value={p.id}>
                 {p.name}

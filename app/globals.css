@@ -537,10 +537,80 @@ html[data-accent] {
   opacity: 0.12 !important;
   border-radius: var(--radius-xl);
 }
-.react-grid-item > .react-resizable-handle { z-index: 5; }
-.react-grid-item > .react-resizable-handle::after {
-  border-color: var(--muted-foreground) !important;
+/*
+ * Resize handles (edit mode). Easy to hit: eight of them (4 corners, 4 edges), each with a hit area about 26px
+ * wide that reaches a little outside the box, and a visible knob or bar that grows under the pointer.
+ * They sit half in the 12px gap between boxes, so two neighbours never overlap each other's handles.
+ * (The repeated class is on purpose: it beats react-grid-layout's and react-resizable's own CSS whatever the load order.)
+ */
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle {
+  z-index: 5;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  transform: none;
 }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--background);
+  opacity: 0.55;
+  translate: -50% -50%;
+  transition: opacity 120ms, scale 120ms;
+}
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-se { right: -8px; bottom: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-sw { left: -8px; bottom: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-ne { right: -8px; top: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-nw { left: -8px; top: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-e,
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-w {
+  top: 18px;
+  bottom: 18px;
+  height: auto;
+  width: 16px;
+}
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-e { right: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-w { left: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-e::after,
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-w::after {
+  width: 5px;
+  height: min(36px, 70%);
+}
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-n,
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-s {
+  left: 18px;
+  right: 18px;
+  width: auto;
+  height: 16px;
+}
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-n { top: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-s { bottom: -8px; }
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-n::after,
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle-s::after {
+  width: min(36px, 70%);
+  height: 5px;
+}
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item:hover > .react-resizable-handle::after,
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item.resizing > .react-resizable-handle::after {
+  opacity: 0.9;
+}
+.react-grid-layout.react-grid-layout.react-grid-layout > .react-grid-item > .react-resizable-handle:hover::after {
+  opacity: 1;
+  scale: 1.35;
+}
+/* While a box is carried it lifts off the page; nothing inside it can be selected. */
+.react-grid-item { user-select: none; }
+.react-grid-item.react-draggable-dragging > section { box-shadow: 0 14px 36px rgb(0 0 0 / 0.28); }
 .dashboard-static .react-resizable-handle { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
