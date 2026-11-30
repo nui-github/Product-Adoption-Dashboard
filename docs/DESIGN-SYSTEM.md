@@ -54,6 +54,10 @@ IBM Plex Sans Thai (400–700) via `next/font/google`, variable `--font-plex`. O
 everything. KPI numbers: bold, tabular figures, tight tracking, size from the tile
 (`clamp(2rem, min(40cqh, 30cqw), 9rem)`). Titles are sentence case, not all caps.
 
+Text boxes let the user pick another family (system sans-serif, serif, monospace), size 10-160px, weight 400-700 (the loaded
+weights of IBM Plex Sans Thai) and a colour. The default is the brand font and "auto" colour, which follows the box (white on navy,
+ink on white). Keep the brand font for anything that represents the company.
+
 ## Radius and spacing
 
 `--radius: 12px` (= `--aibox-radius-4`). Tiles use `rounded-xl`. Grid gap 12px.

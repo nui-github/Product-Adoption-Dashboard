@@ -16,7 +16,7 @@ export const LocalizedText = z.object({
 });
 export type LocalizedText = z.infer<typeof LocalizedText>;
 
-export const WidgetType = z.enum(["kpi", "line", "area"]);
+export const WidgetType = z.enum(["kpi", "line", "area", "text"]);
 export type WidgetType = z.infer<typeof WidgetType>;
 
 export const Aggregation = z.enum(["sum", "latest", "avg"]);
@@ -28,7 +28,8 @@ export type Comparison = z.infer<typeof Comparison>;
 export const NumberFormat = z.enum(["compact", "full", "percent", "million"]);
 export type NumberFormat = z.infer<typeof NumberFormat>;
 
-export const TileVariant = z.enum(["navy", "sky", "mint", "plain"]);
+/** clear = no background (for text boxes laid straight on the page). */
+export const TileVariant = z.enum(["navy", "sky", "mint", "plain", "clear"]);
 export type TileVariant = z.infer<typeof TileVariant>;
 
 /** Where a widget reads its numbers from. */
@@ -62,12 +63,69 @@ export const WidgetLayout = z.object({
 });
 export type WidgetLayout = z.infer<typeof WidgetLayout>;
 
+/* ── Text box: text and images arranged inside one box ───────────────────────── */
+
+export const FONT_FAMILIES = ["brand", "sans", "serif", "mono"] as const;
+export const FontFamily = z.enum(FONT_FAMILIES);
+export type FontFamily = z.infer<typeof FontFamily>;
+
+export const TextAlign = z.enum(["left", "center", "right"]);
+export type TextAlign = z.infer<typeof TextAlign>;
+
+export const TextStyle = z.object({
+  font: FontFamily,
+  /** px */
+  size: z.number(),
+  /** 400 | 500 | 600 | 700 (the weights of the brand font that are loaded) */
+  weight: z.number(),
+  /** "auto" = follow the box's text colour (white on navy, ink on white), else "#rrggbb". */
+  color: z.string(),
+  align: TextAlign,
+});
+export type TextStyle = z.infer<typeof TextStyle>;
+
+/** One item in a text box. `kind` decides which fields are used (the others keep neutral values). */
+export const ContentBlock = z.object({
+  id: z.string(),
+  kind: z.enum(["text", "image"]),
+  /** kind = text */
+  text: z.string(),
+  style: TextStyle,
+  /** kind = image: id of an uploaded asset (lib/assets). Never the image bytes. */
+  assetId: z.string(),
+  alt: z.string(),
+  fit: z.enum(["contain", "cover"]),
+  /** Image width as a percentage of the box (10-100). */
+  width: z.number(),
+  /** Image position across the box when items are stacked top to bottom. */
+  align: TextAlign,
+});
+export type ContentBlock = z.infer<typeof ContentBlock>;
+
+/** The arrangement inside the box (a flex layout) plus its items in order. */
+export const TextContent = z.object({
+  direction: z.enum(["column", "row"]),
+  /** Across the direction. "stretch" makes text fill the width so its own alignment applies. */
+  align: z.enum(["start", "center", "end", "stretch"]),
+  /** Along the direction. */
+  justify: z.enum(["start", "center", "end", "between"]),
+  /** px between items */
+  gap: z.number(),
+  /** px inside the box edge */
+  padding: z.number(),
+  blocks: z.array(ContentBlock),
+});
+export type TextContent = z.infer<typeof TextContent>;
+
 export const Widget = z.object({
   id: z.string(),
   type: WidgetType,
   title: LocalizedText,
-  source: DataSource,
+  /** Data widgets (kpi, line, area) only. A text box has none. */
+  source: z.optional(DataSource),
   display: WidgetDisplay,
+  /** Text boxes only. */
+  content: z.optional(TextContent),
   layout: WidgetLayout,
 });
 export type Widget = z.infer<typeof Widget>;

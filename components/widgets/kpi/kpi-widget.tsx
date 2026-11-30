@@ -15,7 +15,8 @@ import { useKpi } from "../use-widget-data";
  */
 export function KpiWidget({ widget, range }: { widget: Widget; range: DateRange }) {
   const { t, l, locale } = useI18n();
-  const { state, retry } = useKpi(widget.source, range);
+  // A KPI always has a data source (the registry marks it hasData); only text boxes have none.
+  const { state, retry } = useKpi(widget.source!, range);
   const { display } = widget;
   const compares = display.compare.filter((c): c is Exclude<Comparison, "none"> => c !== "none");
 

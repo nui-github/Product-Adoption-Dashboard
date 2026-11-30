@@ -6,11 +6,12 @@
  *   2. build the component in components/widgets/<type>/
  *   3. register it below (label, icon, component, sizes)
  */
-import { AreaChart as AreaIcon, Hash, LineChart as LineIcon, type LucideIcon } from "lucide-react";
+import { AreaChart as AreaIcon, Hash, LineChart as LineIcon, Type as TextIcon, type LucideIcon } from "lucide-react";
 import type { MessageKey } from "@/lib/i18n/dictionaries";
 import dynamic from "next/dynamic";
 import type { DateRange, Widget, WidgetType } from "@/lib/schema/dashboard";
 import { KpiWidget } from "./kpi/kpi-widget";
+import { TextWidget } from "./text/text-widget";
 
 // Recharts is the heaviest dependency: load it in its own chunk so KPI tiles paint
 // without waiting for it. The placeholder matches the chart's loading skeleton.
@@ -27,6 +28,10 @@ export interface WidgetDefinition {
   minSize: { w: number; h: number };
   /** Charts can plot several metrics; KPIs add them up. */
   multiMetric: boolean;
+  /** Reads numbers through a data source (kpi, line, area). A text box doesn't. */
+  hasData: boolean;
+  /** Shows its title in the box header. A text box shows only its own content (the title is just its name). */
+  showsTitle: boolean;
   /** Which settings the settings sheet shows for this type. */
   settings: { compare: boolean; caption: boolean; plan: boolean; values: boolean };
 }
@@ -38,6 +43,8 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
     Component: KpiWidget,
     minSize: { w: 2, h: 3 },
     multiMetric: false,
+    hasData: true,
+    showsTitle: true,
     settings: { compare: true, caption: true, plan: false, values: false },
   },
   line: {
@@ -46,6 +53,8 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
     Component: TrendChartWidget,
     minSize: { w: 3, h: 4 },
     multiMetric: true,
+    hasData: true,
+    showsTitle: true,
     settings: { compare: false, caption: false, plan: true, values: true },
   },
   area: {
@@ -54,7 +63,19 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
     Component: TrendChartWidget,
     minSize: { w: 3, h: 4 },
     multiMetric: true,
+    hasData: true,
+    showsTitle: true,
     settings: { compare: false, caption: false, plan: true, values: true },
+  },
+  text: {
+    label: "widget.text",
+    icon: TextIcon,
+    Component: TextWidget,
+    minSize: { w: 2, h: 2 },
+    multiMetric: false,
+    hasData: false,
+    showsTitle: false,
+    settings: { compare: false, caption: false, plan: false, values: false },
   },
 };
 

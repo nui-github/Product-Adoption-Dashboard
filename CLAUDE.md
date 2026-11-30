@@ -25,6 +25,12 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Dashboards use mock data in this build even when a connection is saved. Don't present the simulated "Test connection" as a real test, and don't wire fetches into components: add them in `lib/data` / route handlers.
 - Build requests and read answers with `lib/connections/execute.ts` (pure); don't duplicate that logic.
 
+## Text box and images
+- Widget type `text` has no data source (`source` is optional; use `widgetRegistry[type].hasData` before touching it). Its content is `Widget.content` (`TextContent`, lib/schema/dashboard.ts); defaults and font lists are in `lib/text-widget.ts`.
+- Images: a block keeps only an `assetId`. Go through `processImage()` (type, size, shrink, SVG check) and `assetRepository` (lib/assets). Never store image bytes in a dashboard, and never read files straight into state.
+- **User SVG is drawn only with `<img>`.** Never inline it, never use `dangerouslySetInnerHTML` for user content, and don't loosen `isSafeSvg()` without a reason. The server must validate again (docs/API-CONTRACT.md, Assets).
+- Fonts in text boxes: the brand font (IBM Plex Sans Thai) is the default; the other families are system fonts. Don't add web fonts without checking the bundle cost.
+
 ## Performance rules
 - Viewers must not download edit-only or rarely used code. Heavy libraries (charts, grid editor,
   calendar, export) load through `next/dynamic` / `import()` — see "Loading performance" in docs/ARCHITECTURE.md.

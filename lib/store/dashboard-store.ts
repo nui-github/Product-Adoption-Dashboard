@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { newId } from "@/lib/id";
 import { PANEL_DEFAULT, clampPanel, readPanelWidth, savePanelWidth } from "@/lib/panel-size";
 import { getProduct } from "@/lib/products/registry";
+import { defaultTextContent } from "@/lib/text-widget";
 import { dashboardRepository } from "@/lib/repositories";
 import type { Dashboard, DateRange, Widget, WidgetLayout, WidgetType } from "@/lib/schema/dashboard";
 
@@ -94,8 +95,25 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
 
     addWidget: (type) => {
       const d = get().dashboard;
-      const product = d && getProduct(d.productId);
-      if (!d || !product) return null;
+      if (!d) return null;
+
+      // A text box has no data source: just its own content.
+      if (type === "text") {
+        const box: Widget = {
+          id: newId(),
+          type,
+          title: { th: "กล่องข้อความ", en: "Text box" },
+          display: { variant: "plain", format: "compact", compare: ["none"], showPlan: false, showValues: true },
+          content: defaultTextContent(),
+          layout: { x: 0, y: bottomOf(d.widgets), w: 4, h: 4 },
+        };
+        mutate((x) => ({ ...x, widgets: [...x.widgets, box] }));
+        set({ editingWidgetId: box.id });
+        return box.id;
+      }
+
+      const product = getProduct(d.productId);
+      if (!product) return null;
       const metric =
         type === "kpi" ? product.metrics[0] : product.metrics.find((m) => m.kind === "flow") ?? product.metrics[0];
       const widget: Widget = {

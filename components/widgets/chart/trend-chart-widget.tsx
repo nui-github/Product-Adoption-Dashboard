@@ -43,7 +43,9 @@ function chartRange(range: DateRange, showPlan: boolean): DateRange {
 
 export function TrendChartWidget({ widget, range }: { widget: Widget; range: DateRange }) {
   const { t, l, locale } = useI18n();
-  const { display, source } = widget;
+  // A chart always has a data source (the registry marks it hasData); only text boxes have none.
+  const { display } = widget;
+  const source = widget.source!;
   const fullRange = useMemo(() => chartRange(range, display.showPlan), [range, display.showPlan]);
   const { state, retry } = useSeries(source, fullRange);
 

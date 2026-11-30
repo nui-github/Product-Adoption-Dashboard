@@ -97,6 +97,11 @@ Body shape = `Dashboard` in `lib/schema/dashboard.ts`. Example:
 | `PUT` | `/dashboards/{id}` | `Dashboard` | saved `Dashboard` (create or replace; server may set `updatedAt`) |
 | `DELETE` | `/dashboards/{id}` | – | 204 |
 
+Widget types: `kpi`, `line`, `area` (data widgets: have `source`) and `text` (a text box: has `content`, no `source`).
+A text box's `content` is `{ direction, align, justify, gap, padding, blocks[] }`; each block is a text item (text + font, size,
+weight, colour, alignment) or an image item (`assetId`, `alt`, `fit`, `width`, `align`). The exact shape is `Widget` /
+`TextContent` / `ContentBlock` in `lib/schema/dashboard.ts`. Images are referenced by `assetId` only, never embedded.
+
 Store the widget list as opaque JSON if you like; the frontend validates it with zod on read.
 `layout` is in grid units (12 columns).
 
@@ -111,3 +116,20 @@ Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret 
 
 Only authorised managers may `PUT` it: it decides which URL the server calls and with which secret name.
 
+## Assets (images in text boxes)
+
+A text box image block keeps only an `assetId`. In this build the bytes live in the browser (`lib/assets/repository.ts`,
+localStorage), so images **do not follow a dashboard to another browser or to Vercel visitors**. For the real backend:
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `POST` | `/assets` | `{ "name", "type", "dataUrl", "width", "height" }` (or multipart) | `StoredAsset`: `{ "id", "name", "type", "dataUrl", "width", "height" }`; `dataUrl` may be a normal URL |
+| `GET` | `/assets/{id}` | – | `StoredAsset` or 404 |
+
+Allowed: `image/jpeg`, `image/png`, `image/svg+xml`. The browser already refuses other types, files over 5 MB and unsafe SVG,
+and shrinks big photos to 1600 px, but **the server must validate again** (these checks can be bypassed):
+- type by content (magic bytes), not by name or the sent `type`; size limits; decode raster images and re-encode them;
+- SVG: reject `<script>`, `<foreignObject>`, `on*=` attributes, `javascript:`, external `href`/`url()`, entities; or sanitise with a
+  maintained library. Serve SVG only as an image (`Content-Type: image/svg+xml`, plus `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`
+  and `X-Content-Type-Options: nosniff`), never inline in a page;
+- only authorised users upload; delete assets nobody references any more (the frontend never deletes them).

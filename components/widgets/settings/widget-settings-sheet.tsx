@@ -19,24 +19,18 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useI18n } from "@/lib/i18n/provider";
-import { getProduct, products } from "@/lib/products/registry";
-import type {
-  Aggregation,
-  Comparison,
-  NumberFormat,
-  TileVariant,
-  Widget,
-  WidgetType,
-} from "@/lib/schema/dashboard";
+import { DEFAULT_PRODUCT_ID, getProduct, products } from "@/lib/products/registry";
+import { defaultTextContent } from "@/lib/text-widget";
+import type { Aggregation, Comparison, DataSource, NumberFormat, Widget, WidgetType } from "@/lib/schema/dashboard";
 import { useDashboardStore } from "@/lib/store/dashboard-store";
 import { cn } from "@/lib/utils";
 import { widgetRegistry, widgetTypes } from "../registry";
-import { variantClass } from "../widget-frame";
+import { TextSettings } from "../text/text-settings";
+import { VariantPicker } from "./variant-picker";
 
 const MAX_SERIES = 4;
 const AGGREGATIONS: Aggregation[] = ["sum", "latest", "avg"];
 const FORMATS: NumberFormat[] = ["compact", "full", "million", "percent"];
-const VARIANTS: TileVariant[] = ["navy", "sky", "mint", "plain"];
 
 /**
  * Drag handle on the panel's left edge. Dragging left widens the panel, right narrows it (never below
@@ -175,39 +169,109 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; 
   );
 }
 
+/** Header shared by every type (type switch, names), then the settings of that type. */
 function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Partial<Widget>): void }) {
-  const { t, l } = useI18n();
-  const def = widgetRegistry[widget.type];
-  const product = getProduct(widget.source.productId);
-  const metrics = product?.metrics ?? [];
-  const groups = [...new Set(metrics.map((m) => m.group))];
-  const metricItems = metrics.map((m) => ({ value: m.id, label: l(m.label) }));
-
-  const setSource = (patch: Partial<Widget["source"]>) => onChange({ source: { ...widget.source, ...patch } });
-  const setDisplay = (patch: Partial<Widget["display"]>) => onChange({ display: { ...widget.display, ...patch } });
+  const { t } = useI18n();
 
   const setType = (type: WidgetType) => {
     const next = widgetRegistry[type];
+    const layout = {
+      ...widget.layout,
+      w: Math.max(widget.layout.w, next.minSize.w),
+      h: Math.max(widget.layout.h, next.minSize.h),
+    };
+
+    if (!next.hasData) {
+      // To a text box: keep the data source (so switching back works), add content if there is none.
+      onChange({
+        type,
+        layout,
+        content: widget.content ?? defaultTextContent(),
+        display: { ...widget.display, variant: widget.display.variant === "navy" ? "navy" : "plain" },
+      });
+      return;
+    }
+
+    // To a data widget. A text box has no source yet: start from the first metric of the default product.
+    let source = widget.source;
+    let title = widget.title;
+    if (!source) {
+      const product = getProduct(DEFAULT_PRODUCT_ID) ?? products[0];
+      const first = product.metrics[0];
+      source = { productId: product.id, metricIds: [first.id], aggregation: first.defaultAggregation };
+      title = first.label;
+    }
     onChange({
       type,
-      source: { ...widget.source, metricIds: next.multiMetric ? widget.source.metricIds : widget.source.metricIds.slice(0, 1) },
+      layout,
+      title,
+      source: { ...source, metricIds: next.multiMetric ? source.metricIds : source.metricIds.slice(0, 1) },
       display: {
         ...widget.display,
-        variant: type === "kpi" ? (widget.display.variant === "plain" ? "sky" : widget.display.variant) : "plain",
-      },
-      layout: {
-        ...widget.layout,
-        w: Math.max(widget.layout.w, next.minSize.w),
-        h: Math.max(widget.layout.h, next.minSize.h),
+        variant: type === "kpi" ? (["plain", "clear"].includes(widget.display.variant) ? "sky" : widget.display.variant) : "plain",
       },
     });
   };
 
+  return (
+    <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 scroll-hover overflow-y-auto p-4">
+      <Field label={t("settings.type")}>
+        {/* 2 x 2: four labelled choices don't fit on one row of a narrow panel */}
+        <ToggleGroup
+          variant="outline"
+          spacing={2}
+          value={[widget.type]}
+          onValueChange={(v) => v[0] && setType(v[0] as WidgetType)}
+          className="grid w-full grid-cols-2"
+        >
+          {widgetTypes.map((type) => {
+            const Icon = widgetRegistry[type].icon;
+            return (
+              <ToggleGroupItem key={type} value={type} className="justify-start gap-1.5 px-2.5">
+                <Icon /> {t(widgetRegistry[type].label)}
+              </ToggleGroupItem>
+            );
+          })}
+        </ToggleGroup>
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t("settings.titleTh")} htmlFor="w-title-th">
+          <Input id="w-title-th" value={widget.title.th} onChange={(e) => onChange({ title: { ...widget.title, th: e.target.value } })} />
+        </Field>
+        <Field label={t("settings.titleEn")} htmlFor="w-title-en">
+          <Input id="w-title-en" value={widget.title.en} onChange={(e) => onChange({ title: { ...widget.title, en: e.target.value } })} />
+        </Field>
+      </div>
+
+      {widgetRegistry[widget.type].hasData ? (
+        <DataSettings widget={widget} onChange={onChange} />
+      ) : (
+        <TextSettings widget={widget} onChange={onChange} />
+      )}
+    </div>
+  );
+}
+
+/** Settings of number and chart boxes: where the numbers come from and how they look. */
+function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Partial<Widget>): void }) {
+  const { t, l } = useI18n();
+  const def = widgetRegistry[widget.type];
+  // Data widgets always have a source (setType creates one when a text box becomes a data widget).
+  const source = widget.source!;
+  const product = getProduct(source.productId);
+  const metrics = product?.metrics ?? [];
+  const groups = [...new Set(metrics.map((m) => m.group))];
+  const metricItems = metrics.map((m) => ({ value: m.id, label: l(m.label) }));
+
+  const setSource = (patch: Partial<DataSource>) => onChange({ source: { ...source, ...patch } });
+  const setDisplay = (patch: Partial<Widget["display"]>) => onChange({ display: { ...widget.display, ...patch } });
+
   const setMetric = (index: number, metricId: string) => {
-    const ids = [...widget.source.metricIds];
+    const ids = [...source.metricIds];
     ids[index] = metricId;
     const metric = metrics.find((m) => m.id === metricId);
-    const patch: Partial<Widget> = { source: { ...widget.source, metricIds: ids } };
+    const patch: Partial<Widget> = { source: { ...source, metricIds: ids } };
     // Single-metric widgets follow the metric's natural aggregation and name.
     if (ids.length === 1 && metric) {
       patch.source!.aggregation = metric.defaultAggregation;
@@ -219,7 +283,7 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
   const renderMetricSelect = (index: number) => (
     <Select
       items={metricItems}
-      value={widget.source.metricIds[index]}
+      value={source.metricIds[index]}
       onValueChange={(v) => v && setMetric(index, v as string)}
     >
       <SelectTrigger className="w-full min-w-0 flex-1">
@@ -243,42 +307,14 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
   );
 
   return (
-    <div className="grid flex-1 content-start gap-5 scroll-hover overflow-y-auto p-4">
-      <Field label={t("settings.type")}>
-        <ToggleGroup
-          variant="outline"
-          spacing={0}
-          value={[widget.type]}
-          onValueChange={(v) => v[0] && setType(v[0] as WidgetType)}
-          className="w-full"
-        >
-          {widgetTypes.map((type) => {
-            const Icon = widgetRegistry[type].icon;
-            return (
-              <ToggleGroupItem key={type} value={type} className="flex-1 gap-1.5">
-                <Icon /> {t(widgetRegistry[type].label)}
-              </ToggleGroupItem>
-            );
-          })}
-        </ToggleGroup>
-      </Field>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("settings.titleTh")} htmlFor="w-title-th">
-          <Input id="w-title-th" value={widget.title.th} onChange={(e) => onChange({ title: { ...widget.title, th: e.target.value } })} />
-        </Field>
-        <Field label={t("settings.titleEn")} htmlFor="w-title-en">
-          <Input id="w-title-en" value={widget.title.en} onChange={(e) => onChange({ title: { ...widget.title, en: e.target.value } })} />
-        </Field>
-      </div>
-
+    <>
       <Separator />
       <h4 className="-mb-2 text-sm font-semibold">{t("settings.source")}</h4>
 
       <Field label={t("settings.product")}>
         <Select
           items={products.map((p) => ({ value: p.id, label: p.name }))}
-          value={widget.source.productId}
+          value={source.productId}
           onValueChange={(v) => {
             const p = getProduct(v as string);
             if (!p) return;
@@ -304,32 +340,32 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
 
       <Field label={def.multiMetric ? t("settings.metrics") : t("settings.metric")}>
         <div className="grid gap-2">
-          {widget.source.metricIds.map((id, i) => (
+          {source.metricIds.map((id, i) => (
             <div key={`${id}-${i}`} className="flex items-center gap-2">
               {def.multiMetric && (
                 <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: `var(--chart-${i + 1})` }} />
               )}
               {renderMetricSelect(i)}
-              {def.multiMetric && widget.source.metricIds.length > 1 && (
+              {def.multiMetric && source.metricIds.length > 1 && (
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t("settings.removeMetric")}
-                  onClick={() => setSource({ metricIds: widget.source.metricIds.filter((_, j) => j !== i) })}
+                  onClick={() => setSource({ metricIds: source.metricIds.filter((_, j) => j !== i) })}
                 >
                   <X />
                 </Button>
               )}
             </div>
           ))}
-          {def.multiMetric && widget.source.metricIds.length < MAX_SERIES && (
+          {def.multiMetric && source.metricIds.length < MAX_SERIES && (
             <Button
               variant="outline"
               size="sm"
               className="justify-self-start"
               onClick={() => {
-                const unused = metrics.find((m) => !widget.source.metricIds.includes(m.id) && m.kind === "flow") ?? metrics[0];
-                setSource({ metricIds: [...widget.source.metricIds, unused.id] });
+                const unused = metrics.find((m) => !source.metricIds.includes(m.id) && m.kind === "flow") ?? metrics[0];
+                setSource({ metricIds: [...source.metricIds, unused.id] });
               }}
             >
               <Plus /> {t("settings.addMetric")}
@@ -343,7 +379,7 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
           <ToggleGroup
             variant="outline"
             spacing={0}
-            value={[widget.source.aggregation]}
+            value={[source.aggregation]}
             onValueChange={(v) => v[0] && setSource({ aggregation: v[0] as Aggregation })}
             className="w-full"
           >
@@ -394,24 +430,7 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
 
       {widget.type === "kpi" && (
         <Field label={t("settings.variant")}>
-          <div role="radiogroup" aria-label={t("settings.variant")} className="flex flex-wrap gap-2">
-            {VARIANTS.map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={widget.display.variant === v}
-                onClick={() => setDisplay({ variant: v })}
-                className={cn(
-                  "flex h-10 min-w-20 items-center justify-center rounded-lg border px-3 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                  variantClass[v],
-                  widget.display.variant === v && "ring-2 ring-primary ring-offset-2 ring-offset-background",
-                )}
-              >
-                {t(`settings.var.${v}`)}
-              </button>
-            ))}
-          </div>
+          <VariantPicker value={widget.display.variant} onChange={(variant) => setDisplay({ variant })} />
         </Field>
       )}
 
@@ -446,6 +465,6 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
           <Switch id="w-values" checked={widget.display.showValues} onCheckedChange={(c) => setDisplay({ showValues: c })} />
         </div>
       )}
-    </div>
+    </>
   );
 }

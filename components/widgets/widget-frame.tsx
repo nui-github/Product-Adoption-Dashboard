@@ -20,6 +20,7 @@ export const variantClass: Record<TileVariant, string> = {
   sky: "bg-(--tile-sky) text-(--tile-sky-fg) border-transparent",
   mint: "bg-(--tile-mint) text-(--tile-mint-fg) border-transparent",
   plain: "bg-card text-card-foreground border-border",
+  clear: "bg-transparent text-foreground border-transparent",
 };
 
 interface Props {
@@ -27,6 +28,11 @@ interface Props {
   variant: TileVariant;
   editing: boolean;
   selected?: boolean;
+  /**
+   * false = no title row: the box shows only its own content (text box). Edit controls then float over the
+   * top corners, so the content sits in the same place while editing and viewing.
+   */
+  showTitle?: boolean;
   onSettings(): void;
   onDuplicate(): void;
   onRemove(): void;
@@ -38,8 +44,11 @@ interface Props {
  * handle and widget menu. The drag handle has class `widget-drag-handle`, which
  * DashboardGrid passes to react-grid-layout as `draggableHandle`.
  */
-export function WidgetFrame({ title, variant, editing, selected, onSettings, onDuplicate, onRemove, children }: Props) {
+export function WidgetFrame({ title, variant, editing, selected, showTitle = true, onSettings, onDuplicate, onRemove, children }: Props) {
   const { t } = useI18n();
+  const overlay = !showTitle;
+  // Floating controls need their own backing so they stay readable over any content or background.
+  const chip = overlay ? "rounded-md bg-background/85 text-foreground shadow-sm ring-1 ring-border backdrop-blur" : "";
   return (
     <section
       aria-label={title}
@@ -47,6 +56,8 @@ export function WidgetFrame({ title, variant, editing, selected, onSettings, onD
         "@container relative flex h-full flex-col overflow-hidden rounded-xl border [container-type:size]",
         variantClass[variant],
         editing && "ring-offset-background",
+        // A clear box has no background: show its outline while editing so it can be found and grabbed.
+        editing && variant === "clear" && "border-dashed border-border",
         selected && "ring-2 ring-primary ring-offset-2",
       )}
     >
@@ -54,22 +65,40 @@ export function WidgetFrame({ title, variant, editing, selected, onSettings, onD
         <BoxMark className="absolute -right-[8%] -bottom-[14%] h-[70%] max-h-56 text-white/10" />
       )}
 
-      <header className="relative z-10 flex items-start gap-1 px-4 pt-3 @[220px]:px-5 @[220px]:pt-4">
+      {(showTitle || editing) && (
+      <header
+        className={cn(
+          "z-20 flex items-start gap-1",
+          overlay
+            ? "pointer-events-none absolute inset-x-0 top-0 p-1.5"
+            : "relative px-4 pt-3 @[220px]:px-5 @[220px]:pt-4",
+        )}
+      >
         {editing && (
           <button
             type="button"
             data-export-ignore
-            className="widget-drag-handle -ml-2 flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md opacity-60 hover:bg-black/5 hover:opacity-100 active:cursor-grabbing dark:hover:bg-white/10"
+            className={cn(
+              "widget-drag-handle flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md opacity-60 hover:bg-black/5 hover:opacity-100 active:cursor-grabbing dark:hover:bg-white/10",
+              overlay ? cn("pointer-events-auto opacity-100", chip) : "-ml-2",
+            )}
             aria-label={t("grid.drag")}
           >
             <GripVertical className="size-4" />
           </button>
         )}
-        <h3 className="min-w-0 flex-1 pt-1 text-sm leading-snug font-semibold text-balance @[260px]:text-base">
-          {title}
-        </h3>
+        {showTitle ? (
+          <h3 className="min-w-0 flex-1 pt-1 text-sm leading-snug font-semibold text-balance @[260px]:text-base">
+            {title}
+          </h3>
+        ) : (
+          <span className="flex-1" />
+        )}
         {editing && (
-          <div data-export-ignore className="-mr-2 flex shrink-0 items-center">
+          <div
+            data-export-ignore
+            className={cn("flex shrink-0 items-center", overlay ? cn("pointer-events-auto", chip) : "-mr-2")}
+          >
             <Button
               variant="ghost"
               size="icon-sm"
@@ -108,6 +137,7 @@ export function WidgetFrame({ title, variant, editing, selected, onSettings, onD
           </div>
         )}
       </header>
+      )}
 
       <div className="relative z-10 min-h-0 flex-1">{children}</div>
     </section>

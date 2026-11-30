@@ -88,9 +88,15 @@ Schema validation uses `zod/mini`. Keep new heavy libraries behind `next/dynamic
 and check `npm run build` (First Load JS of `/p/[productId]/d/[dashboardId]`, about 290 kB now).
 Mock data answers instantly and reaches the current month (seeded generation after Apr 2025, see `lib/data/mock/data.ts`); `NEXT_PUBLIC_MOCK_LATENCY_MS` adds fake latency to review loading states.
 
+## Assets (images)
+
+`lib/assets`: `processImage()` validates and shrinks a picked file in the browser, `assetRepository` stores it (localStorage now,
+`/assets` API later), `useAsset(id)` reads it. Widgets reference images by `assetId` only. See docs/API-CONTRACT.md, Assets.
+
 ## Widgets
 
-`components/widgets/registry.tsx` maps a `WidgetType` to its component, min size, and which
+`components/widgets/registry.tsx` maps a `WidgetType` to its component, min size, whether it reads data (`hasData`),
+whether it shows a title row (`showsTitle`, false for the text box, whose edit controls then float over the corners) and which
 settings it supports. `WidgetFrame` draws the tile (colour variant, title, edit controls).
 KPI numbers scale with the tile via container query units (`cqh`/`cqw`), so resizing a tile
 resizes its number.

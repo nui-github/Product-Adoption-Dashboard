@@ -30,6 +30,7 @@ export function GridWidget({ widget, range, editing }: { widget: Widget; range: 
       variant={widget.display.variant}
       editing={editing}
       selected={selected}
+      showTitle={widgetRegistry[widget.type].showsTitle}
       onSettings={() => editWidget(widget.id)}
       onDuplicate={() => duplicateWidget(widget.id)}
       onRemove={remove}

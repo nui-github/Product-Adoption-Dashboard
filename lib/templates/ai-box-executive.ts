@@ -1,9 +1,9 @@
-import type { Widget } from "@/lib/schema/dashboard";
+import type { Aggregation, Widget } from "@/lib/schema/dashboard";
 import { newId } from "@/lib/id";
 
-type Def = Omit<Widget, "id" | "source" | "display"> & {
+type Def = Omit<Widget, "id" | "source" | "display" | "content"> & {
   metrics: string[];
-  aggregation?: Widget["source"]["aggregation"];
+  aggregation?: Aggregation;
   display?: Partial<Widget["display"]>;
 };
 
