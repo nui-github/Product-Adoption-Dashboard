@@ -11,9 +11,7 @@
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { AccentId, BackgroundChoice, Strength, ThemeId, ThemeOverride } from "./themes";
-
-export const APPEARANCE_KEY = "aibox-adoption:appearance:v1";
+import { APPEARANCE_KEY, type AccentId, type BackgroundChoice, type Strength, type ThemeId, type ThemeOverride } from "./themes";
 
 interface AppearanceState {
   overrides: Partial<Record<ThemeId, ThemeOverride>>;

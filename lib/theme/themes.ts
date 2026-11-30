@@ -9,6 +9,9 @@
  * `--bgp-*` backgrounds and the default `--app-bg-image` of that theme in app/globals.css, and the strings
  * `theme.*` in lib/i18n/dictionaries.ts. Docs: docs/DESIGN-SYSTEM.md, "Themes".
  */
+/** localStorage key of the saved customisation (read by the inline script too, so it lives in this server-safe module). */
+export const APPEARANCE_KEY = "aibox-adoption:appearance:v1";
+
 export const THEME_IDS = ["light", "dark", "neon", "glass-light", "glass-dark"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export const DEFAULT_THEME: ThemeId = "light";

@@ -1,9 +1,9 @@
-import { APPEARANCE_KEY } from "./appearance";
-import { STRENGTH_VALUES } from "./themes";
+import { APPEARANCE_KEY, STRENGTH_VALUES } from "./themes";
 
 /**
  * Runs in <head> before the first paint (static text, no user content), so the saved accent, effect strength
  * and background are there from the first frame. Mirrors `applyAppearance` in ./apply.ts for the saved theme.
+ * Imports only from server-safe modules (a "use client" module would arrive as a reference, not a value).
  * It only reads this browser's own storage and fails silently.
  */
 export const APPEARANCE_INIT_SCRIPT = `(function(){try{
