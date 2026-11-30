@@ -75,7 +75,8 @@ Five themes; the `html` element gets the id as its class (next-themes, `enableSy
 - **What a person can change per theme** (saved in this browser: `lib/theme/appearance.ts`, key
   `aibox-adoption:appearance:v1`, overrides keyed by theme id; "Reset this theme" clears one):
   1. *Background*: one of 3–4 presets per theme (CSS gradients `--bgp-<id>`; the first is the theme's default) or
-     the person's own **JPG/PNG** (no SVG here). A photo is drawn with `<img>` under a dimming scrim
+     the person's own **JPG/PNG** (no SVG here; up to 25 MB, shrunk automatically as JPEG until it fits the store,
+     `processImage(file, { shrinkToFit: true })`). A photo is drawn with `<img>` under a dimming scrim
      (`--app-bg-scrim`), stored as an asset (`assetRepository`), only its id is saved.
   2. *Accent colour*: blue, violet, green, orange, pink (`data-accent` on html, `.acc-*` in globals.css). Replaces
      `--primary`, `--ring` and the sidebar primary. Button text contrast checked: white on the light variants (>= 4.6:1), ink

@@ -62,12 +62,12 @@ export function ThemePanel() {
   const upload = async (file: File) => {
     setBusy(true);
     try {
-      const stored = await assetRepository.put(await processImage(file, { allowSvg: false }));
+      const stored = await assetRepository.put(await processImage(file, { allowSvg: false, shrinkToFit: true }));
       rememberAsset(stored);
       setBg(id, { kind: "image", assetId: stored.id });
     } catch (err) {
       const code = err instanceof ImageError ? err.code : "read";
-      toast.error(code === "type" ? t("theme.err.type") : t(`text.err.${code}`));
+      toast.error(code === "type" ? t("theme.err.type") : code === "size" ? t("theme.err.size") : t(`text.err.${code}`));
     } finally {
       setBusy(false);
     }

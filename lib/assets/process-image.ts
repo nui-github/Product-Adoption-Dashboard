@@ -63,11 +63,46 @@ async function measure(dataUrl: string): Promise<{ width: number; height: number
   return { width: img.naturalWidth || 300, height: img.naturalHeight || 150 };
 }
 
-/** `allowSvg: false` for places that need a photo or logo only (the page background): SVG then counts as the wrong type. */
-export async function processImage(file: File, { allowSvg = true }: { allowSvg?: boolean } = {}): Promise<NewAsset> {
+/** Biggest file accepted when the image will be shrunk to fit anyway (a phone photo). */
+const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
+
+/**
+ * Re-encodes a photo as JPEG, a little smaller each round (lower quality, then a shorter edge), until the data
+ * URL fits. For the page background: a photo, no transparency (painted on white), and it only has to look good
+ * under a dimming scrim. Gives up with "size" if even a small version doesn't fit.
+ */
+function shrinkPhoto(bitmap: ImageBitmap): string {
+  let edge = Math.min(MAX_EDGE, Math.max(bitmap.width, bitmap.height));
+  let quality = 0.85;
+  for (let round = 0; round < 10 && edge >= 480; round++) {
+    const scale = edge / Math.max(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new ImageError("read");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", quality);
+    if (dataUrl.length <= MAX_DATA_URL) return dataUrl;
+    quality = Math.max(0.6, quality - 0.08);
+    edge = Math.round(edge * 0.85);
+  }
+  throw new ImageError("size");
+}
+
+interface ProcessOptions {
+  /** false for places that need a photo or logo only (the page background): SVG then counts as the wrong type. */
+  allowSvg?: boolean;
+  /** true = a photo too big for the store is shrunk (as JPEG) until it fits, instead of being refused. */
+  shrinkToFit?: boolean;
+}
+
+export async function processImage(file: File, { allowSvg = true, shrinkToFit = false }: ProcessOptions = {}): Promise<NewAsset> {
   const type = kindOf(file);
   if (!type || (type === "image/svg+xml" && !allowSvg)) throw new ImageError("type");
-  if (file.size > MAX_FILE_BYTES) throw new ImageError("size");
+  if (file.size > (shrinkToFit ? MAX_PHOTO_BYTES : MAX_FILE_BYTES)) throw new ImageError("size");
 
   if (type === "image/svg+xml") {
     if (file.size > MAX_SVG_BYTES) throw new ImageError("size");
@@ -87,8 +122,12 @@ export async function processImage(file: File, { allowSvg = true }: { allowSvg?:
     const { width: w, height: h } = bitmap;
     const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
     let dataUrl: string;
+    let outType = type;
     if (scale === 1 && file.size * 1.34 <= MAX_DATA_URL) {
       dataUrl = await readAsDataUrl(file); // small enough: keep the original bytes
+    } else if (shrinkToFit) {
+      dataUrl = shrinkPhoto(bitmap);
+      outType = "image/jpeg";
     } else {
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(w * scale));
@@ -100,7 +139,7 @@ export async function processImage(file: File, { allowSvg = true }: { allowSvg?:
     }
     if (dataUrl.length > MAX_DATA_URL) throw new ImageError("size");
     const { width, height } = await measure(dataUrl);
-    return { name: file.name, type, dataUrl, width, height };
+    return { name: file.name, type: outType, dataUrl, width, height };
   } finally {
     bitmap.close();
   }
