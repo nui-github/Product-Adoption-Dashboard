@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Languages, Moon, Sun } from "lucide-react";
+import { ChartNoAxesCombined, Languages, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { BoxMark } from "@/components/brand/box-mark";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -21,7 +20,11 @@ export function AppHeader({ productId, children }: { productId: string; children
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
         <Link href={`/p/${productId}`} className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <BoxMark filled className="size-7" />
+          {/* The system's own mark (a lucide UI icon): the dashboard serves many products,
+              so it doesn't wear Ai-BOX's logo. The product's logo sits in the page content. */}
+          <span aria-hidden className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <ChartNoAxesCombined className="size-4" strokeWidth={2.25} />
+          </span>
           <span className="hidden text-sm font-semibold sm:inline">{t("app.name")}</span>
         </Link>
 

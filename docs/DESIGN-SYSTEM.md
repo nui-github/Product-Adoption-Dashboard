@@ -84,4 +84,7 @@ Two sources, each for one job. Don't mix them and don't add a third.
 - Use `<ProductLogo product={…} />`. Light theme: navy wordmark (`/brand/logo-ai-box.svg`);
   dark theme: white wordmark with the gradient box (`/brand/logo-ai-box-white.svg`), as on CI page 4.
 - Size by height only. Don't recolour, outline, stretch, split, or place it on a busy background (CI page 5).
-- `BoxMark` (the two interlocking squares) is the only decorative element: a faint outline on navy tiles and the app icon.
+- `BoxMark` (the two interlocking squares) is Ai-BOX's own graphic: a faint outline on navy tiles and the browser tab icon
+  (`public/brand/icon.svg`). It is not the system's mark.
+- The app header's mark is the lucide `ChartNoAxesCombined` icon (bars + trend line) in a `bg-primary` tile. The dashboard serves
+  many products, so the header doesn't wear one product's logo; each product's logo (`ProductLogo`) sits in the page content.
