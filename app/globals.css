@@ -505,6 +505,13 @@ html[data-accent] {
 }
 
 /*
+ * Chart axis labels use the theme's muted text colour. Recharts 3 draws them as <text fill="#666"> inside
+ * .recharts-cartesian-axis-tick-labels, so the shadcn rule for `.recharts-cartesian-axis-tick text` (components/ui/chart.tsx)
+ * no longer matches and the labels stayed a fixed grey: 5.7:1 on white but only 3.2:1 on the dark card.
+ */
+[data-slot="chart"] .recharts-cartesian-axis-tick-value { fill: var(--muted-foreground); }
+
+/*
  * Read-only dashboard grid (components/dashboard/static-grid.tsx).
  * Mirrors react-grid-layout's geometry: 12 / 6 / 1 columns at container widths
  * >= 1100 / >= 760 / below, rows of --row-h, 12px gaps. Positions arrive as
