@@ -612,6 +612,8 @@ html[data-accent] {
 .react-grid-item { user-select: none; }
 .react-grid-item.react-draggable-dragging > section { box-shadow: 0 14px 36px rgb(0 0 0 / 0.28); }
 .dashboard-static .react-resizable-handle { display: none; }
+/* Below the 12-column width boxes can't be moved (tablet/phone layouts are derived), so no "grab" hand either. */
+.dashboard-static .react-grid-item > section { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   .react-grid-item { transition: none !important; }
