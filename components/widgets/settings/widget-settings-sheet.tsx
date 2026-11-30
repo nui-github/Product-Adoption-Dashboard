@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useI18n } from "@/lib/i18n/provider";
@@ -37,35 +37,60 @@ const AGGREGATIONS: Aggregation[] = ["sum", "latest", "avg"];
 const FORMATS: NumberFormat[] = ["compact", "full", "million", "percent"];
 const VARIANTS: TileVariant[] = ["navy", "sky", "mint", "plain"];
 
-/** Right-hand sheet that edits the widget whose id is `editingWidgetId` in the store. */
+/** Width of the docked panel on large screens. DashboardScreen reserves the same space (PANEL_WIDTH_CLASS). */
+export const PANEL_WIDTH_CLASS = "lg:w-[28rem]";
+
+/**
+ * Settings of the selected widget (`editingWidgetId` in the store).
+ *
+ * On large screens (>= 1024px) it is DOCKED: it sits below the app header on the right and the
+ * dashboard is pushed narrower to make room (padding in DashboardScreen), so the box being edited
+ * stays visible and changes can be seen as they are made. On smaller screens there is no room to
+ * push, so it overlays the page. Esc or the close button closes it.
+ */
 export function WidgetSettingsSheet() {
   const { t, l } = useI18n();
   const widget = useDashboardStore((s) => s.dashboard?.widgets.find((w) => w.id === s.editingWidgetId));
   const editWidget = useDashboardStore((s) => s.editWidget);
   const updateWidget = useDashboardStore((s) => s.updateWidget);
-
-  const open = Boolean(widget);
   const close = () => editWidget(null);
 
+  useEffect(() => {
+    if (!widget) return;
+    const onKey = (e: KeyboardEvent) => {
+      // A select or menu open inside the panel handles Esc itself first.
+      if (e.key === "Escape" && !e.defaultPrevented) editWidget(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [widget, editWidget]);
+
+  if (!widget) return null;
+
   return (
-    // Non-modal, no backdrop: the dashboard stays visible so changes preview live.
-    <Sheet open={open} modal={false} onOpenChange={(o) => !o && close()}>
-      <SheetContent showOverlay={false} className="w-full gap-0 shadow-2xl sm:max-w-md">
-        <SheetHeader className="border-b">
-          <SheetTitle>{t("settings.title")}</SheetTitle>
-          <SheetDescription>{t("settings.description")}</SheetDescription>
-        </SheetHeader>
-        {widget && <SettingsForm widget={widget} onChange={(patch) => updateWidget(widget.id, patch)} />}
-        <SheetFooter className="border-t">
-          <Button onClick={close}>{t("settings.done")}</Button>
-          {widget && (
-            <p className="text-center text-xs text-muted-foreground">
-              {l(widget.title)}
-            </p>
-          )}
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+    <aside
+      aria-label={t("settings.title")}
+      className={cn(
+        "fixed top-14 right-0 bottom-0 z-30 flex w-full flex-col border-l bg-popover text-sm text-popover-foreground shadow-2xl sm:max-w-md lg:max-w-none lg:shadow-none",
+        PANEL_WIDTH_CLASS,
+        "animate-in duration-200 slide-in-from-right-6 fade-in-0 motion-reduce:animate-none",
+      )}
+    >
+      <div className="flex items-start gap-2 border-b p-4">
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <h2 className="font-heading text-base font-medium text-foreground">{t("settings.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("settings.description")}</p>
+        </div>
+        <Button variant="ghost" size="icon-sm" onClick={close} aria-label={t("common.close")}>
+          <X />
+        </Button>
+      </div>
+      <SettingsForm widget={widget} onChange={(patch) => updateWidget(widget.id, patch)} />
+      <div className="grid gap-2 border-t p-4">
+        <Button onClick={close}>{t("settings.done")}</Button>
+        <p className="truncate text-center text-xs text-muted-foreground">{l(widget.title)}</p>
+      </div>
+    </aside>
   );
 }
 

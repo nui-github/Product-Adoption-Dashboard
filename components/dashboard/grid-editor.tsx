@@ -17,7 +17,20 @@ import { cn } from "@/lib/utils";
 import { BREAKPOINTS, COLS, GRID_MARGIN, ROW_HEIGHT, layoutsFor } from "./grid-layout";
 import { GridWidget } from "./grid-widget";
 
-export function GridEditor({ widgets, range }: { widgets: Widget[]; range: DateRange }) {
+/**
+ * `keepDesktopLayout`: the settings panel is open and has narrowed the page. Keep showing the saved
+ * 12-column layout (just narrower) instead of re-flowing into the tablet layout, so what you see
+ * while editing a box is the dashboard as it will look.
+ */
+export function GridEditor({
+  widgets,
+  range,
+  keepDesktopLayout = false,
+}: {
+  widgets: Widget[];
+  range: DateRange;
+  keepDesktopLayout?: boolean;
+}) {
   const applyLayout = useDashboardStore((s) => s.applyLayout);
 
   // Measure the container ourselves (instead of WidthProvider) so the grid first
@@ -32,7 +45,8 @@ export function GridEditor({ widgets, range }: { widgets: Widget[]; range: DateR
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const breakpoint = width >= BREAKPOINTS.lg ? "lg" : width >= BREAKPOINTS.md ? "md" : "sm";
+  const breakpoints = keepDesktopLayout ? { lg: 480, md: 300, sm: 0 } : BREAKPOINTS;
+  const breakpoint = width >= breakpoints.lg ? "lg" : width >= breakpoints.md ? "md" : "sm";
   // Arranging only on the 12-column desktop grid, which is what gets saved.
   const canArrange = breakpoint === "lg";
 
@@ -53,7 +67,7 @@ export function GridEditor({ widgets, range }: { widgets: Widget[]; range: DateR
           width={width}
           className={cn("-mx-1.5", !canArrange && "dashboard-static")}
           layouts={layouts}
-          breakpoints={BREAKPOINTS}
+          breakpoints={breakpoints}
           cols={COLS}
           rowHeight={ROW_HEIGHT}
           margin={[GRID_MARGIN, GRID_MARGIN]}

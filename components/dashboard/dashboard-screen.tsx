@@ -54,7 +54,18 @@ export function DashboardScreen({
   const dashboard = useDashboardStore((s) => s.dashboard);
   const mode = useDashboardStore((s) => s.mode);
   const dirty = useDashboardStore((s) => s.dirty);
+  const panelOpen = useDashboardStore((s) => Boolean(s.editingWidgetId));
   const { open, setMode, update, setDateRange, addWidget, save, discard } = useDashboardStore.getState();
+
+  // At >= 1024px the settings panel docks and pushes the dashboard; below that it overlays.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const presentRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -191,6 +202,9 @@ export function DashboardScreen({
         </AppHeader>
       )}
 
+      {/* Everything below the header. While a widget's settings are open on a wide screen it gets
+          right padding the width of the docked panel, so the dashboard narrows instead of being covered. */}
+      <div className={cn("transition-[padding] duration-200 motion-reduce:transition-none", editing && panelOpen && "lg:pr-[28rem]")}>
       {!presenting && (
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2 px-4 pt-4 sm:px-6">
           <DateRangeFilter value={dashboard.dateRange} onChange={setDateRange} />
@@ -307,7 +321,7 @@ export function DashboardScreen({
               // height comes from the screen, not from the grid it is sizing.
               <div className={cn(presenting && "absolute inset-0")}>
                 {editing ? (
-                  <GridEditor widgets={dashboard.widgets} range={dashboard.dateRange} />
+                  <GridEditor widgets={dashboard.widgets} range={dashboard.dateRange} keepDesktopLayout={panelOpen && wide} />
                 ) : (
                   <StaticGrid
                     widgets={dashboard.widgets}
@@ -331,6 +345,8 @@ export function DashboardScreen({
             dashboard.footer && <p className="text-xs tracking-wide text-muted-foreground">{dashboard.footer}</p>
           )}
         </div>
+      </div>
+
       </div>
 
       {editing && <WidgetSettingsSheet />}

@@ -58,6 +58,12 @@ Two grids, same geometry (`components/dashboard/grid-layout.ts`):
 - **Edit — `grid-editor.tsx`:** react-grid-layout `Responsive` for drag and resize. Width is
   measured with a `ResizeObserver` (not `WidthProvider`) so the first render uses the real width.
   Only the 12-column layout is saved; tablet/phone layouts are derived and never written back.
+- **Widget settings panel** (`components/widgets/settings/widget-settings-sheet.tsx`): docked under the app header on
+  screens >= 1024px, and the page gets right padding of the same width (`lg:pr-[28rem]` in `DashboardScreen`), so the
+  dashboard narrows instead of being covered and the box being edited stays visible. While it is open the editor keeps the
+  saved 12-column layout (`keepDesktopLayout` in `GridEditor`) instead of re-flowing to the tablet layout. Below 1024px there
+  is no room to push, so it overlays. Esc or the close button closes it. If you change the panel width, change
+  `PANEL_WIDTH_CLASS` and the `lg:pr-[28rem]` together.
 - Rows 40px, gaps 12px in both. Only the title bar's grip (`.widget-drag-handle`) starts a drag,
   so charts stay interactive.
 
