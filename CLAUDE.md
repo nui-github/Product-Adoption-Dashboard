@@ -52,6 +52,7 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Every user-visible string goes through `useI18n().t()` with keys in `lib/i18n/dictionaries.ts` (both `en` and `th`).
   Stored text (widget titles, notes) is `{ th, en }` and read with `l()`.
 - Colours: only theme tokens (`bg-primary`, `text-muted-foreground`, `--tile-*`, `--chart-*`, `brand-*`). No raw hex in components.
+- **Themes** (light, dark, neon, glass-light, glass-dark; `lib/theme/themes.ts`): never branch on the theme in a component. Use tokens and `dark:`; look differences live in `app/globals.css`. A dark theme must be in `@custom-variant dark`. Page background is `AppBackground` (`<img>` for a photo, JPG/PNG only), accent/strength are `data-accent` / `--fx`. Chart colours of a new theme go through the palette validator. Details: docs/DESIGN-SYSTEM.md → Themes.
 - Chart series use `--chart-1..4` in fixed order; max 4 series per chart. Re-validate the palette if you change it (docs/DESIGN-SYSTEM.md).
 - Logo: `ProductLogo` only. Never recolour, stretch, or rebuild the Ai-BOX wordmark.
 - Base UI triggers rendered on the server (Select, Tooltip in `AppHeader`) get a fixed `id` prop: auto ids (`useId`) mismatch between server and client in dev and raise a hydration warning (Next dev overlay "Issues").

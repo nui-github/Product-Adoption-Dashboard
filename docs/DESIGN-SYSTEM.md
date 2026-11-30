@@ -15,7 +15,8 @@ Source: **Ai-BOX Brand CI Guideline 2025 v1.0** and the `aibox-design-system` to
 | Gradient | `#1F5DF9 → #16EA9E` | logo box, `BoxMark` |
 
 shadcn variables (`--primary`, `--background`, `--muted`, …) are mapped to these in `:root`
-(light) and `.dark`. Dark mode is its own palette, not an inversion.
+(light) and `.dark`. Dark mode is its own palette, not an inversion. Three more themes (neon, glass light,
+glass dark) use the same token names; see **Themes** below.
 
 ### Tiles (`--tile-*`)
 
@@ -47,6 +48,53 @@ If you change these, re-run the validator for both modes.
 
 Charts: 2px lines, 4px dots with a card-coloured ring, horizontal grid only, y-axis from 0,
 months after the selected range shaded as **Plan** when "show plan" is on.
+
+## Themes
+
+The header's palette button opens the theme picker (`components/app/theme-menu.tsx`, `theme-panel.tsx`).
+Five themes; the `html` element gets the id as its class (next-themes, `enableSystem` off):
+
+| id | mode | Look |
+|---|---|---|
+| `light` | light | Ai-BOX brand light (default) |
+| `dark` | dark | Ai-BOX brand dark |
+| `neon` | dark | Deep ink, electric cyan primary, violet/magenta light. Panels glow in the primary colour |
+| `glass-light` | light | Frosted white panels (`backdrop-filter`) over a pastel wash |
+| `glass-dark` | dark | Smoked glass over a deep blue night with a warm or cool glow |
+
+- **Mode** (`lib/theme/themes.ts` `THEMES[id].mode`) decides the `dark:` variant (`@custom-variant dark` in
+  globals.css lists `.dark`, `.neon`, `.glass-dark`), the product logo variant and the Sonner toast theme.
+  A new dark theme must be added to that variant, to the dark base selector in globals.css and to `THEMES`.
+- **Tokens only.** Components never branch on the theme; neon/glass differ through the same tokens
+  (`--card` is translucent in the glass themes) plus a few effect rules at the end of the theme block in
+  globals.css (`backdrop-filter` on `.bg-card`, `.bg-popover`, `[data-slot="widget"]`; glow `box-shadow`).
+  `WidgetFrame` carries `data-slot="widget"` for this.
+- **Charts.** Neon has its own series colours (`#0BA0D6 #E5601A #9645F5 #0BA56A`), validated with the dataviz
+  validator on the neon card (dark band L 0.48–0.67, CVD ΔE >= 24 adjacent). Glass light/dark reuse the light/dark
+  palettes. Accents never touch `--chart-*`.
+- **What a person can change per theme** (saved in this browser: `lib/theme/appearance.ts`, key
+  `aibox-adoption:appearance:v1`, overrides keyed by theme id; "Reset this theme" clears one):
+  1. *Background*: one of 3–4 presets per theme (CSS gradients `--bgp-<id>`; the first is the theme's default) or
+     the person's own **JPG/PNG** (no SVG here). A photo is drawn with `<img>` under a dimming scrim
+     (`--app-bg-scrim`), stored as an asset (`assetRepository`), only its id is saved.
+  2. *Accent colour*: blue, violet, green, orange, pink (`data-accent` on html, `.acc-*` in globals.css). Replaces
+     `--primary`, `--ring` and the sidebar primary. Button text contrast checked: white on the light variants (>= 4.6:1), ink
+     on the dark variants (>= 5.4:1).
+  3. *Glow* (neon) / *Frost* (glass): soft, medium, strong. Sets `--fx` (0.5 / 1 / 1.5), which scales glow size and
+     opacity, glass blur and card opacity.
+- **How it is applied.** `AppearanceProvider` (components/app/appearance-provider.tsx) calls `applyAppearance`
+  (lib/theme/apply.ts), which sets `data-accent`, `--fx`, `--app-bg-image` and `data-bg-on` on `<html>`. A static inline
+  script in `<head>` (lib/theme/init-script.ts) does the same before first paint, so there is no flash: keep the two in step.
+  `--canvas` is the dashboard canvas colour: opaque on light/dark, transparent when a background shows
+  (always on neon/glass, or `data-bg-on` on light/dark).
+- **Export and present.** The background layer (`[data-app-bg]`) is outside the exported element, so
+  `lib/export.ts` paints it onto the copy that is rendered. html-to-image can't capture `backdrop-filter`: in a PNG/PDF
+  the glass panels are see-through without the blur. Present mode draws its own `AppBackground` inside the overlay.
+- **Adding a preset or theme.** Add the id to `BackgroundId`/`THEMES`, the `--bgp-<id>` gradient (only gradients that
+  scale, no fixed pixel images) and, for a theme, its tokens, default `--app-bg-image`, `.tswatch-<id>` and the `theme.t.*` and
+  `theme.bg.*` strings (en + th). Run the palette validator if the chart colours change.
+- Known limits: an uploaded background that is replaced stays in the asset store (no cleanup yet, same as text-box images);
+  the photo lives only in this browser's storage (it doesn't follow the person to another browser).
 
 ## Type
 

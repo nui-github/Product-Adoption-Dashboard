@@ -3,6 +3,7 @@ import { IBM_Plex_Sans_Thai } from "next/font/google";
 import { cookies } from "next/headers";
 import { Providers } from "@/components/app/providers";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES, type Locale } from "@/lib/i18n/dictionaries";
+import { APPEARANCE_INIT_SCRIPT } from "@/lib/theme/init-script";
 import "./globals.css";
 
 // Brand typeface (Brand CI 2025). Covers Thai and Latin.
@@ -25,6 +26,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang={locale} className={plex.variable} suppressHydrationWarning>
+      <head>
+        {/* Static script (no user content): applies the saved accent, effect strength and background before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <Providers locale={locale}>{children}</Providers>
       </body>

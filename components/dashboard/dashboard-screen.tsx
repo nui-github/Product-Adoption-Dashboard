@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ChevronLeft, Download, FileImage, FileText, Loader2, Pencil, Plus, Presentation, X } from "lucide-react";
 import { toast } from "sonner";
+import { AppBackground } from "@/components/app/appearance-provider";
 import { AppHeader } from "@/components/app/app-header";
 import { ProductLogo } from "@/components/brand/product-logo";
 import { Button } from "@/components/ui/button";
@@ -277,6 +278,8 @@ export function DashboardScreen({
           presenting && "group/present fixed inset-0 z-50 flex flex-col overflow-hidden bg-background",
         )}
       >
+        {/* The overlay is opaque, so it draws the page background itself. */}
+        {presenting && <AppBackground fixed={false} />}
         {presenting && (
           <Button
             variant="secondary"
@@ -293,7 +296,7 @@ export function DashboardScreen({
         <div
           ref={canvasRef}
           className={cn(
-            "mx-auto flex w-full max-w-[1600px] flex-col gap-4 bg-background px-4 py-5 sm:px-6",
+            "mx-auto flex w-full max-w-[1600px] flex-col gap-4 bg-(--canvas) px-4 py-5 sm:px-6",
             presenting && "h-full max-w-none px-8 py-6",
           )}
         >

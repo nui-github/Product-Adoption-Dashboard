@@ -63,9 +63,10 @@ async function measure(dataUrl: string): Promise<{ width: number; height: number
   return { width: img.naturalWidth || 300, height: img.naturalHeight || 150 };
 }
 
-export async function processImage(file: File): Promise<NewAsset> {
+/** `allowSvg: false` for places that need a photo or logo only (the page background): SVG then counts as the wrong type. */
+export async function processImage(file: File, { allowSvg = true }: { allowSvg?: boolean } = {}): Promise<NewAsset> {
   const type = kindOf(file);
-  if (!type) throw new ImageError("type");
+  if (!type || (type === "image/svg+xml" && !allowSvg)) throw new ImageError("type");
   if (file.size > MAX_FILE_BYTES) throw new ImageError("size");
 
   if (type === "image/svg+xml") {

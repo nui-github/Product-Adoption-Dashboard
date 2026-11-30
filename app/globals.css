@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* `dark:` applies under every theme whose mode is dark (lib/theme/themes.ts). */
+@custom-variant dark (&:is(.dark *, .neon *, .glass-dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -118,9 +119,18 @@
   --sidebar-accent-foreground: #010136;
   --sidebar-border: #dde4f2;
   --sidebar-ring: #1f5df9;
+
+  /* theme extras (see "Themes" in docs/DESIGN-SYSTEM.md) */
+  --fx: 1; /* strength of neon glow / glass frost, set from the theme picker */
+  --canvas: var(--background); /* the dashboard canvas; see-through when a background is shown */
+  --app-bg-image: none; /* page background, one of --bgp-* (or none when a photo is drawn with <img>) */
+  --app-bg-scrim: rgb(244 247 253 / 0.55); /* dims a photo so text stays readable */
 }
 
-.dark {
+/* Dark base shared by dark, neon and glass dark; neon and glass dark change it below. */
+.dark,
+.neon,
+.glass-dark {
   --background: #050526;
   --foreground: #eef1ff;
   --card: #0c0f3a;
@@ -164,7 +174,319 @@
   --sidebar-accent-foreground: #eef1ff;
   --sidebar-border: #20265f;
   --sidebar-ring: #4a7dff;
+
+  --app-bg-scrim: rgb(5 5 38 / 0.6);
 }
+
+
+/*
+ * ---- Themes ---------------------------------------------------------------------------------------
+ * The html element carries the theme id as its class: (none/light) · dark · neon · glass-light · glass-dark.
+ * Light and dark are the Ai-BOX brand themes. Neon and the two glass themes are looks of their own that
+ * keep the same token names, so no component changes per theme. Chart series colours were run through the
+ * dataviz palette validator against each theme's card (neon: dark band, CVD ΔE >= 24; glass themes reuse
+ * the light / dark palettes). Re-run it if you change them.
+ */
+
+/* Neon glow: deep ink, electric cyan, violet and magenta light. */
+.neon {
+  color-scheme: dark;
+  --background: #06051a;
+  --foreground: #f1f0ff;
+  --card: rgb(18 14 52 / 0.58);
+  --card-foreground: #f1f0ff;
+  --popover: rgb(16 12 46 / 0.94);
+  --popover-foreground: #f1f0ff;
+  --primary: #2de2ff;
+  --primary-foreground: #04101a;
+  --secondary: rgb(255 255 255 / 0.07);
+  --secondary-foreground: #f1f0ff;
+  --muted: rgb(255 255 255 / 0.07);
+  --muted-foreground: #aeabdc;
+  --accent: rgb(45 226 255 / 0.14);
+  --accent-foreground: #f1f0ff;
+  --destructive: #ff6b8a;
+  --border: rgb(140 120 255 / 0.34);
+  --input: rgb(140 120 255 / 0.42);
+  --ring: #2de2ff;
+
+  --chart-1: #0ba0d6;
+  --chart-2: #e5601a;
+  --chart-3: #9645f5;
+  --chart-4: #0ba56a;
+  --chart-5: #7d83a8;
+  --chart-plan: rgb(45 226 255 / 0.1);
+  --chart-grid: rgb(140 120 255 / 0.2);
+
+  --tile-navy-from: #7a3cff;
+  --tile-navy-to: #2a0f8f;
+  --tile-navy-fg: #ffffff;
+  --tile-sky: rgb(45 226 255 / 0.12);
+  --tile-sky-fg: #f1f0ff;
+  --tile-mint: rgb(40 255 170 / 0.12);
+  --tile-mint-fg: #f1f0ff;
+
+  --sidebar: rgb(16 12 46 / 0.94);
+  --sidebar-foreground: #f1f0ff;
+  --sidebar-primary: #2de2ff;
+  --sidebar-primary-foreground: #04101a;
+  --sidebar-accent: rgb(45 226 255 / 0.14);
+  --sidebar-accent-foreground: #f1f0ff;
+  --sidebar-border: rgb(140 120 255 / 0.34);
+  --sidebar-ring: #2de2ff;
+
+  --canvas: transparent;
+  --app-bg-image: var(--bgp-neon-grid);
+  --app-bg-scrim: rgb(6 5 26 / 0.6);
+}
+
+/* Glass light: frosted white panels over a soft pastel wash. */
+.glass-light {
+  color-scheme: light;
+  --background: #eceffd;
+  --foreground: #14183f;
+  --card: rgb(255 255 255 / calc(0.72 - 0.17 * var(--fx)));
+  --card-foreground: #14183f;
+  --popover: rgb(255 255 255 / 0.88);
+  --popover-foreground: #14183f;
+  --primary: #4a5cf0;
+  --primary-foreground: #ffffff;
+  --secondary: rgb(255 255 255 / 0.5);
+  --secondary-foreground: #14183f;
+  --muted: rgb(255 255 255 / 0.45);
+  --muted-foreground: #4f5483;
+  --accent: rgb(120 130 255 / 0.16);
+  --accent-foreground: #14183f;
+  --destructive: #d92d20;
+  --border: rgb(255 255 255 / 0.8);
+  --input: rgb(90 100 190 / 0.32);
+  --ring: #4a5cf0;
+
+  --chart-grid: rgb(80 90 160 / 0.18);
+  --chart-plan: rgb(22 234 158 / 0.14);
+
+  --tile-navy-from: #5a6bff;
+  --tile-navy-to: #3a2fc4;
+  --tile-navy-fg: #ffffff;
+  --tile-sky: rgb(255 255 255 / 0.5);
+  --tile-sky-fg: #14183f;
+  --tile-mint: rgb(190 250 230 / 0.6);
+  --tile-mint-fg: #14183f;
+
+  --sidebar: rgb(255 255 255 / 0.88);
+  --sidebar-foreground: #14183f;
+  --sidebar-primary: #4a5cf0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(120 130 255 / 0.16);
+  --sidebar-accent-foreground: #14183f;
+  --sidebar-border: rgb(255 255 255 / 0.8);
+  --sidebar-ring: #4a5cf0;
+
+  --canvas: transparent;
+  --app-bg-image: var(--bgp-glass-lilac);
+  --app-bg-scrim: rgb(255 255 255 / 0.3);
+}
+
+/* Glass dark: smoked glass over a deep blue night with a warm or cool glow. */
+.glass-dark {
+  color-scheme: dark;
+  --background: #060818;
+  --card: rgb(255 255 255 / calc(0.03 + 0.03 * var(--fx)));
+  --popover: rgb(14 18 48 / 0.9);
+  --secondary: rgb(255 255 255 / 0.08);
+  --muted: rgb(255 255 255 / 0.07);
+  --muted-foreground: #a8aed6;
+  --accent: rgb(110 140 255 / 0.18);
+  --border: rgb(255 255 255 / 0.14);
+  --input: rgb(255 255 255 / 0.18);
+
+  --chart-grid: rgb(255 255 255 / 0.1);
+
+  --tile-navy-from: #2f63ff;
+  --tile-navy-to: #1a2a9e;
+  --tile-sky: rgb(110 140 255 / 0.16);
+  --tile-mint: rgb(40 220 170 / 0.14);
+
+  --sidebar: rgb(14 18 48 / 0.9);
+  --sidebar-accent: rgb(110 140 255 / 0.18);
+  --sidebar-border: rgb(255 255 255 / 0.14);
+
+  --canvas: transparent;
+  --app-bg-image: var(--bgp-glass-midnight);
+  --app-bg-scrim: rgb(8 10 30 / 0.5);
+}
+
+/* A background was chosen on light or dark: let it show through the canvas. */
+html[data-bg-on] {
+  --canvas: transparent;
+}
+
+/* Background presets (also the swatches in the theme picker). Layers only use gradients that scale with the page. */
+:root {
+  --bgp-none: none;
+  --bgp-light-wash:
+    radial-gradient(60rem 30rem at 50% -10%, rgb(31 93 249 / 0.14), transparent 65%),
+    radial-gradient(40rem 26rem at 100% 100%, rgb(22 234 158 / 0.16), transparent 60%),
+    linear-gradient(#f4f7fd, #f4f7fd);
+  --bgp-light-dawn:
+    radial-gradient(50rem 30rem at 0% 0%, rgb(255 190 150 / 0.4), transparent 62%),
+    radial-gradient(50rem 30rem at 100% 20%, rgb(190 170 255 / 0.4), transparent 62%),
+    linear-gradient(#f7f5fb, #f7f5fb);
+  --bgp-dark-wash:
+    radial-gradient(60rem 32rem at 50% -12%, rgb(74 125 255 / 0.28), transparent 65%),
+    radial-gradient(40rem 26rem at 100% 100%, rgb(22 234 158 / 0.12), transparent 60%),
+    linear-gradient(#050526, #050526);
+  --bgp-dark-ember:
+    radial-gradient(54rem 30rem at 100% 100%, rgb(255 120 60 / 0.22), transparent 62%),
+    radial-gradient(50rem 30rem at 0% 0%, rgb(74 125 255 / 0.22), transparent 62%),
+    linear-gradient(#050526, #050526);
+
+  --bgp-neon-grid:
+    radial-gradient(60rem 36rem at 8% -8%, rgb(255 61 240 / 0.3), transparent 60%),
+    radial-gradient(54rem 36rem at 100% 105%, rgb(45 226 255 / 0.26), transparent 60%),
+    repeating-linear-gradient(0deg, rgb(130 120 255 / 0.08) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(90deg, rgb(130 120 255 / 0.08) 0 1px, transparent 1px 44px),
+    linear-gradient(#06051a, #06051a);
+  --bgp-neon-aurora:
+    radial-gradient(50rem 30rem at 20% 0%, rgb(20 230 150 / 0.28), transparent 60%),
+    radial-gradient(46rem 32rem at 90% 30%, rgb(60 140 255 / 0.26), transparent 60%),
+    radial-gradient(40rem 30rem at 40% 110%, rgb(170 80 255 / 0.26), transparent 60%),
+    linear-gradient(#050816, #050816);
+  --bgp-neon-sunset:
+    radial-gradient(60rem 34rem at 50% 115%, rgb(255 120 60 / 0.38), transparent 62%),
+    radial-gradient(50rem 30rem at 0% 0%, rgb(130 60 255 / 0.34), transparent 60%),
+    radial-gradient(40rem 26rem at 100% 10%, rgb(255 50 160 / 0.24), transparent 60%),
+    linear-gradient(#0a0518, #0a0518);
+  --bgp-neon-void:
+    radial-gradient(50rem 30rem at 50% -10%, rgb(60 90 255 / 0.2), transparent 65%),
+    linear-gradient(#030308, #030308);
+
+  --bgp-glass-lilac:
+    radial-gradient(50rem 34rem at 0% 0%, rgb(190 170 255 / 0.8), transparent 62%),
+    radial-gradient(48rem 32rem at 100% 8%, rgb(150 200 255 / 0.7), transparent 60%),
+    radial-gradient(52rem 34rem at 60% 110%, rgb(255 190 230 / 0.65), transparent 60%),
+    linear-gradient(#eceffd, #eceffd);
+  --bgp-glass-sky:
+    radial-gradient(50rem 34rem at 0% 0%, rgb(140 200 255 / 0.8), transparent 62%),
+    radial-gradient(48rem 32rem at 100% 20%, rgb(150 240 240 / 0.6), transparent 60%),
+    radial-gradient(52rem 34rem at 50% 110%, rgb(170 180 255 / 0.6), transparent 60%),
+    linear-gradient(#eaf4fd, #eaf4fd);
+  --bgp-glass-peach:
+    radial-gradient(50rem 34rem at 0% 0%, rgb(255 190 160 / 0.75), transparent 62%),
+    radial-gradient(48rem 32rem at 100% 10%, rgb(255 210 140 / 0.6), transparent 60%),
+    radial-gradient(52rem 34rem at 60% 110%, rgb(255 170 200 / 0.6), transparent 60%),
+    linear-gradient(#fdf1ec, #fdf1ec);
+  --bgp-glass-mint:
+    radial-gradient(50rem 34rem at 0% 0%, rgb(150 240 200 / 0.75), transparent 62%),
+    radial-gradient(48rem 32rem at 100% 15%, rgb(150 220 250 / 0.6), transparent 60%),
+    radial-gradient(52rem 34rem at 50% 110%, rgb(210 245 150 / 0.55), transparent 60%),
+    linear-gradient(#ecf9f3, #ecf9f3);
+
+  --bgp-glass-midnight:
+    radial-gradient(54rem 36rem at 100% 0%, rgb(40 90 255 / 0.5), transparent 60%),
+    radial-gradient(46rem 30rem at 0% 100%, rgb(110 70 255 / 0.38), transparent 60%),
+    linear-gradient(#060818, #060818);
+  --bgp-glass-ember:
+    radial-gradient(50rem 34rem at 100% 0%, rgb(40 100 255 / 0.46), transparent 60%),
+    radial-gradient(52rem 38rem at 100% 100%, rgb(255 110 40 / 0.42), transparent 60%),
+    linear-gradient(#050612, #050612);
+  --bgp-glass-ocean:
+    radial-gradient(54rem 36rem at 0% 0%, rgb(20 170 200 / 0.34), transparent 60%),
+    radial-gradient(50rem 34rem at 100% 100%, rgb(40 90 255 / 0.32), transparent 60%),
+    linear-gradient(#04101c, #04101c);
+  --bgp-glass-aurora:
+    radial-gradient(50rem 32rem at 20% 0%, rgb(20 220 150 / 0.26), transparent 60%),
+    radial-gradient(50rem 34rem at 100% 90%, rgb(150 80 255 / 0.32), transparent 60%),
+    linear-gradient(#060814, #060814);
+}
+
+.app-bg {
+  pointer-events: none;
+  background-image: var(--app-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.app-bg-scrim { background: var(--app-bg-scrim); }
+.bgswatch { background-size: cover; background-position: center; }
+
+/* Accent colours replace the primary colour (not the chart palette). Light variant / dark variant per colour;
+   contrast of the button text was checked: white on the light ones, ink on the dark ones. */
+.acc-blue, html[data-accent="blue"] { --acc: #1f5df9; --acc-dark: #4a7dff; }
+.acc-violet, html[data-accent="violet"] { --acc: #7c4dff; --acc-dark: #9b7bff; }
+.acc-green, html[data-accent="green"] { --acc: #087a53; --acc-dark: #16ea9e; }
+.acc-orange, html[data-accent="orange"] { --acc: #b84f08; --acc-dark: #ff9a4d; }
+.acc-pink, html[data-accent="pink"] { --acc: #d6288f; --acc-dark: #ff5fc0; }
+html[data-accent] {
+  --primary: var(--acc);
+  --ring: var(--acc);
+  --sidebar-primary: var(--acc);
+  --sidebar-ring: var(--acc);
+  --primary-foreground: #ffffff;
+  --sidebar-primary-foreground: #ffffff;
+}
+:is(.dark, .neon, .glass-dark)[data-accent] {
+  --primary: var(--acc-dark);
+  --ring: var(--acc-dark);
+  --sidebar-primary: var(--acc-dark);
+  --sidebar-ring: var(--acc-dark);
+  --primary-foreground: #06051a;
+  --sidebar-primary-foreground: #06051a;
+}
+.acc-dot { background: var(--acc); }
+:is(.dark, .neon, .glass-dark) .acc-dot { background: var(--acc-dark); }
+
+/* Frosted glass: blur what is behind panels, popups and boxes. --fx scales it. */
+:is(.glass-light, .glass-dark) {
+  --glass-blur: calc(8px + 14px * var(--fx));
+}
+:is(.glass-light, .glass-dark) :is(.bg-card, .bg-popover, [data-slot="widget"]) {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+}
+.glass-light :is(.bg-card, [data-slot="widget"]) {
+  box-shadow: 0 8px 32px rgb(70 80 160 / calc(0.1 * var(--fx))), inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+.glass-dark :is(.bg-card, [data-slot="widget"]) {
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+/* Neon glow: panels and primary buttons give off light in the primary colour. --fx scales it. */
+.neon :is(.bg-card, [data-slot="widget"]) {
+  box-shadow:
+    0 0 calc(22px * var(--fx)) -4px color-mix(in oklab, var(--primary) calc(34% * var(--fx)), transparent),
+    inset 0 0 calc(18px * var(--fx)) color-mix(in oklab, var(--primary) calc(7% * var(--fx)), transparent);
+}
+.neon [data-slot="button"].bg-primary {
+  box-shadow: 0 0 calc(16px * var(--fx)) color-mix(in oklab, var(--primary) calc(55% * var(--fx)), transparent);
+}
+.neon [data-slot="widget"] h3 {
+  text-shadow: 0 0 calc(10px * var(--fx)) color-mix(in oklab, var(--primary) calc(40% * var(--fx)), transparent);
+}
+.neon :is(.recharts-line-curve, .recharts-area-curve) {
+  filter: drop-shadow(0 0 calc(5px * var(--fx)) rgb(130 120 255 / 0.7));
+}
+
+/* Theme cards in the picker: a tiny fixed picture of each theme (it can't use tokens: the card shows a theme other than the active one). */
+.tswatch { position: relative; display: block; height: 3.5rem; overflow: hidden; border-radius: 0.6rem; border: 1px solid rgb(120 125 160 / 0.35); }
+.tswatch::before, .tswatch::after { content: ""; position: absolute; border-radius: 0.35rem; }
+.tswatch::before { left: 0.45rem; top: 0.45rem; width: 44%; height: 1.15rem; }
+.tswatch::after { left: 0.45rem; right: 0.45rem; bottom: 0.45rem; height: 1rem; }
+.tswatch-light { background: #f4f7fd; }
+.tswatch-light::before { background: #1f5df9; }
+.tswatch-light::after { background: #fff; box-shadow: 0 0 0 1px #dde4f2; }
+.tswatch-dark { background: #050526; }
+.tswatch-dark::before { background: #4a7dff; }
+.tswatch-dark::after { background: #0c0f3a; box-shadow: 0 0 0 1px #20265f; }
+.tswatch-neon { background: radial-gradient(70% 90% at 0% 0%, rgb(255 61 240 / 0.45), transparent 70%), radial-gradient(70% 90% at 100% 100%, rgb(45 226 255 / 0.4), transparent 70%), #06051a; }
+.tswatch-neon::before { background: #2de2ff; box-shadow: 0 0 10px rgb(45 226 255 / 0.9); }
+.tswatch-neon::after { background: rgb(18 14 52 / 0.7); box-shadow: 0 0 0 1px rgb(140 120 255 / 0.6), 0 0 10px rgb(140 120 255 / 0.5); }
+.tswatch-glass-light { background: radial-gradient(70% 90% at 0% 0%, rgb(190 170 255 / 0.9), transparent 70%), radial-gradient(70% 90% at 100% 100%, rgb(255 190 230 / 0.8), transparent 70%), #eceffd; }
+.tswatch-glass-light::before { background: rgb(74 92 240 / 0.9); }
+.tswatch-glass-light::after { background: rgb(255 255 255 / 0.6); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.9), 0 4px 10px rgb(70 80 160 / 0.15); }
+.tswatch-glass-dark { background: radial-gradient(70% 90% at 100% 0%, rgb(40 100 255 / 0.55), transparent 70%), radial-gradient(70% 90% at 100% 100%, rgb(255 110 40 / 0.45), transparent 70%), #060818; }
+.tswatch-glass-dark::before { background: #4a7dff; }
+.tswatch-glass-dark::after { background: rgb(255 255 255 / 0.1); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2); }
 
 
 @layer base {

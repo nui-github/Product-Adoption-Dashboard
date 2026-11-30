@@ -7,6 +7,24 @@
  * PNG for the image download (lossless, sharp text). JPEG for the PDF: jsPDF stores
  * PNG pixels almost uncompressed (~19 MB for one dashboard), JPEG keeps it near 1 MB.
  */
+/**
+ * The page background (a preset or the person's photo) lives outside the exported element, so it is painted
+ * onto the copy that gets rendered. The glass blur can't be captured by html-to-image: panels stay see-through.
+ */
+function pageBackground(): Partial<CSSStyleDeclaration> {
+  const layer = document.querySelector<HTMLElement>("[data-app-bg]");
+  if (!layer) return {};
+  const cs = getComputedStyle(layer);
+  const img = layer.querySelector("img");
+  const scrim = layer.querySelector(".app-bg-scrim");
+  const base = { backgroundSize: "cover", backgroundPosition: "center", backgroundRepeat: "no-repeat" };
+  if (img?.src) {
+    const dim = scrim ? getComputedStyle(scrim).backgroundColor : "transparent";
+    return { ...base, backgroundImage: `linear-gradient(${dim}, ${dim}), url("${img.src}")` };
+  }
+  return cs.backgroundImage !== "none" ? { ...base, backgroundImage: cs.backgroundImage } : {};
+}
+
 async function render(
   node: HTMLElement,
   format: "png" | "jpeg",
@@ -17,6 +35,7 @@ async function render(
     quality: 0.92,
     pixelRatio: 2,
     backgroundColor: background,
+    style: pageBackground() as Record<string, string>,
     cacheBust: true,
     filter: (el) =>
       !(el instanceof HTMLElement) ||

@@ -52,6 +52,7 @@ export function WidgetFrame({ title, variant, editing, selected, showTitle = tru
   return (
     <section
       aria-label={title}
+      data-slot="widget"
       className={cn(
         "@container relative flex h-full flex-col overflow-hidden rounded-xl border [container-type:size]",
         variantClass[variant],

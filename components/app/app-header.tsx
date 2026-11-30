@@ -2,18 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChartNoAxesCombined, Languages, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { ChartNoAxesCombined, Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ThemeMenu } from "./theme-menu";
 import { useI18n } from "@/lib/i18n/provider";
 import { products } from "@/lib/products/registry";
 
-/** App chrome: product switcher, language and theme. Hidden in present mode. */
+/** App chrome: product switcher, language and theme picker. Hidden in present mode. */
 export function AppHeader({ productId, children }: { productId: string; children?: React.ReactNode }) {
   const { t, locale, setLocale } = useI18n();
-  const { resolvedTheme, setTheme } = useTheme();
   const router = useRouter();
 
   return (
@@ -55,23 +53,7 @@ export function AppHeader({ productId, children }: { productId: string; children
         <Button variant="ghost" size="sm" onClick={() => setLocale(locale === "th" ? "en" : "th")}>
           <Languages /> <span className="hidden sm:inline">{t("toolbar.language")}</span>
         </Button>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                id="theme-toggle"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("toolbar.theme")}
-                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              />
-            }
-          >
-            <Sun className="hidden dark:block" />
-            <Moon className="dark:hidden" />
-          </TooltipTrigger>
-          <TooltipContent>{t("toolbar.theme")}</TooltipContent>
-        </Tooltip>
+        <ThemeMenu />
       </div>
     </header>
   );
