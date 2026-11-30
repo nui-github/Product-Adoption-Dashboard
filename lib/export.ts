@@ -3,10 +3,18 @@
  * grid and footer). Libraries load on demand so they don't weigh on first paint.
  * Elements marked `data-export-ignore` (edit controls, resize handles) are skipped.
  */
-async function renderPng(node: HTMLElement): Promise<{ dataUrl: string; width: number; height: number }> {
-  const { toPng } = await import("html-to-image");
+/**
+ * PNG for the image download (lossless, sharp text). JPEG for the PDF: jsPDF stores
+ * PNG pixels almost uncompressed (~19 MB for one dashboard), JPEG keeps it near 1 MB.
+ */
+async function render(
+  node: HTMLElement,
+  format: "png" | "jpeg",
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  const { toPng, toJpeg } = await import("html-to-image");
   const background = getComputedStyle(document.body).backgroundColor;
-  const dataUrl = await toPng(node, {
+  const dataUrl = await (format === "png" ? toPng : toJpeg)(node, {
+    quality: 0.92,
     pixelRatio: 2,
     backgroundColor: background,
     cacheBust: true,
@@ -25,19 +33,19 @@ function download(href: string, filename: string) {
 }
 
 export async function exportPng(node: HTMLElement, filename: string) {
-  const { dataUrl } = await renderPng(node);
+  const { dataUrl } = await render(node, "png");
   download(dataUrl, `${filename}.png`);
 }
 
 export async function exportPdf(node: HTMLElement, filename: string) {
-  const [{ dataUrl, width, height }, { jsPDF }] = await Promise.all([renderPng(node), import("jspdf")]);
+  const [{ dataUrl, width, height }, { jsPDF }] = await Promise.all([render(node, "jpeg"), import("jspdf")]);
   const pdf = new jsPDF({
     orientation: width >= height ? "landscape" : "portrait",
     unit: "px",
     format: [width, height],
     hotfixes: ["px_scaling"],
   });
-  pdf.addImage(dataUrl, "PNG", 0, 0, width, height);
+  pdf.addImage(dataUrl, "JPEG", 0, 0, width, height);
   pdf.save(`${filename}.pdf`);
 }
 
