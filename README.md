@@ -46,7 +46,7 @@ Brand: Ai-BOX Brand CI 2025 (IBM Plex Sans Thai, navy/blue/green).
 - Dashboards per product, with a product switcher
 - Four layout templates (one recreates the existing report slide)
 - Edit mode: drag, resize, add, duplicate and remove boxes; undo on remove
-- Widget settings: data source (product + metric), display type (KPI, line, area),
+- Widget settings: data source (product + metric), display type (KPI, line, area, column, bar comparison, donut),
   number format, YoY/MoM comparison, colour, notes, plan shading
 - One date range for the whole dashboard, with quick ranges
 - Present mode (full screen, fits the screen), PNG and PDF export

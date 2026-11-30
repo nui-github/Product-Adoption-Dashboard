@@ -379,7 +379,7 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
         </div>
       </Field>
 
-      {widget.type === "kpi" && (
+      {def.settings.aggregation && (
         <Field label={t("settings.aggregation")}>
           <ToggleGroup
             variant="outline"
@@ -478,6 +478,20 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
             />
           </div>
           {multiLine && <p className="text-xs text-muted-foreground">{t("settings.showValuesMulti")}</p>}
+        </div>
+      )}
+      {def.settings.stacked && (
+        <div className="grid gap-1.5">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="w-stacked">{t("settings.stacked")}</Label>
+            <Switch
+              id="w-stacked"
+              disabled={source.metricIds.length < 2}
+              checked={widget.display.stacked && source.metricIds.length > 1}
+              onCheckedChange={(c) => setDisplay({ stacked: c })}
+            />
+          </div>
+          {source.metricIds.length < 2 && <p className="text-xs text-muted-foreground">{t("settings.stackedHint")}</p>}
         </div>
       )}
       {def.settings.smooth && (

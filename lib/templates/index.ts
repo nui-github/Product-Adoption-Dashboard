@@ -42,6 +42,7 @@ function fillSlots(product: Product, slots: Slot[]): Widget[] {
         showPlan: isChart,
         showValues: true,
         smooth: true,
+        stacked: false,
       },
       layout: slot.layout,
     };

@@ -1,20 +1,22 @@
 # Add a widget type
 
-Example: a bar chart (`bar`).
+Example: a gauge (`gauge`). The existing types are good models: `line`, `area` and `bar` share `components/widgets/chart/trend-chart-widget.tsx`
+(series over months, plan shading), `hbar` and `donut` share `chart/share-chart-widget.tsx` (one number per metric over the range), `kpi` is
+`kpi/kpi-widget.tsx`. A new type that only changes how an existing chart is drawn can reuse its component, as `bar` does.
 
 1. **Schema** — add the type to `WidgetType` in `lib/schema/dashboard.ts`:
    ```ts
-   export const WidgetType = z.enum(["kpi", "line", "area", "bar"]);
+   export const WidgetType = z.enum(["kpi", "line", "area", "bar", "hbar", "donut", "gauge", "text"]);
    ```
    Add any new display options to `WidgetDisplay` with a `.default(...)` so old dashboards still parse.
 
-2. **Component** — create `components/widgets/bar/bar-widget.tsx`:
+2. **Component** — create `components/widgets/gauge/gauge-widget.tsx`:
    ```tsx
    "use client";
    import type { DateRange, Widget } from "@/lib/schema/dashboard";
    import { useSeries } from "../use-widget-data";
 
-   export function BarWidget({ widget, range }: { widget: Widget; range: DateRange }) {
+   export function GaugeWidget({ widget, range }: { widget: Widget; range: DateRange }) {
      const { state, retry } = useSeries(widget.source, range);
      // handle state.status: "loading" | "error" | "ready" like TrendChartWidget
    }
@@ -26,10 +28,10 @@ Example: a bar chart (`bar`).
 
 3. **Register** — add it to `components/widgets/registry.tsx`:
    ```ts
-   bar: {
-     label: "widget.bar",
-     icon: BarChart3,
-     Component: BarWidget,
+   gauge: {
+     label: "widget.gauge",
+     icon: Gauge,
+     Component: GaugeWidget,
      minSize: { w: 3, h: 4 },
      multiMetric: true,
      hasData: true,       // reads numbers through a data source (false for a box with its own content, like text)
@@ -38,7 +40,7 @@ Example: a bar chart (`bar`).
    },
    ```
 
-4. **Strings** — add `"widget.bar"` to both `en` and `th` in `lib/i18n/dictionaries.ts`.
+4. **Strings** — add `"widget.gauge"` to both `en` and `th` in `lib/i18n/dictionaries.ts`.
 
 5. **Settings** — if the widget needs a setting the sheet doesn't have, add a flag to
    `WidgetDefinition.settings` and a field in `components/widgets/settings/widget-settings-sheet.tsx`.

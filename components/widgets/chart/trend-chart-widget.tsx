@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   LabelList,
   Line,
@@ -93,11 +95,17 @@ export function TrendChartWidget({ widget, range }: { widget: Widget; range: Dat
   const showLabels = display.showValues && !multi;
   const fmt = (v: number) => formatNumber(v, display.format === "million" ? "compact" : display.format, locale);
 
-  const Chart = widget.type === "area" ? AreaChart : LineChart;
+  const Chart = widget.type === "area" ? AreaChart : widget.type === "bar" ? BarChart : LineChart;
+  const stacked = widget.type === "bar" && display.stacked && multi;
 
   return (
     <ChartContainer config={config} className="aspect-auto h-full w-full px-2 pb-2">
-      <Chart data={rows} margin={{ top: showLabels ? 22 : 8, right: 16, left: 0, bottom: 0 }} accessibilityLayer>
+      <Chart
+        data={rows}
+        margin={{ top: showLabels ? 22 : 8, right: 16, left: 0, bottom: 0 }}
+        accessibilityLayer
+        {...(widget.type === "bar" ? { barCategoryGap: "22%", barGap: 2 } : {})}
+      >
         <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         {display.showPlan && planStart && (
           <ReferenceArea
@@ -111,7 +119,10 @@ export function TrendChartWidget({ widget, range }: { widget: Widget; range: Dat
         )}
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" minTickGap={4} />
         <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={fmt} allowDecimals={false} domain={[0, "auto"]} />
-        <ChartTooltip cursor={{ strokeDasharray: "3 3" }} content={<ChartTooltipContent indicator="line" />} />
+        <ChartTooltip
+          cursor={widget.type === "bar" ? { fill: "var(--muted)", opacity: 0.5 } : { strokeDasharray: "3 3" }}
+          content={<ChartTooltipContent indicator={widget.type === "bar" ? "dot" : "line"} />}
+        />
         {multi && <ChartLegend verticalAlign="top" content={<ChartLegendContent className="pt-0 pb-2" />} />}
 
         {metricIds.map((_, i) => {
@@ -139,6 +150,26 @@ export function TrendChartWidget({ widget, range }: { widget: Widget; range: Dat
               formatter={(v: unknown) => (typeof v === "number" ? fmt(v) : "")}
             />
           ) : null;
+          if (widget.type === "bar") {
+            const last = i === metricIds.length - 1;
+            return (
+              <Bar
+                key={key}
+                dataKey={key}
+                fill={color}
+                isAnimationActive={false}
+                maxBarSize={36}
+                // Rounded top ends on the baseline; in a stack only the top segment is rounded, and segments
+                // are parted by a 2px gap in the card colour.
+                radius={stacked && !last ? 0 : [4, 4, 0, 0]}
+                stackId={stacked ? "stack" : undefined}
+                stroke={stacked ? "var(--card)" : undefined}
+                strokeWidth={stacked ? 2 : 0}
+              >
+                {labels}
+              </Bar>
+            );
+          }
           return widget.type === "area" ? (
             <Area key={key} {...common} fill={color} fillOpacity={0.14}>{labels}</Area>
           ) : (

@@ -16,7 +16,7 @@ export const LocalizedText = z.object({
 });
 export type LocalizedText = z.infer<typeof LocalizedText>;
 
-export const WidgetType = z.enum(["kpi", "line", "area", "text"]);
+export const WidgetType = z.enum(["kpi", "line", "area", "bar", "hbar", "donut", "text"]);
 export type WidgetType = z.infer<typeof WidgetType>;
 
 export const Aggregation = z.enum(["sum", "latest", "avg"]);
@@ -53,6 +53,8 @@ export const WidgetDisplay = z.object({
   showValues: z._default(z.boolean(), true),
   /** Line and area charts: draw smooth curves (monotone, so they never overshoot a point) instead of straight segments. On by default (also for dashboards saved before this option existed). */
   smooth: z._default(z.boolean(), true),
+  /** Column charts with several metrics: stack the columns instead of placing them side by side. */
+  stacked: z._default(z.boolean(), false),
 });
 export type WidgetDisplay = z.infer<typeof WidgetDisplay>;
 

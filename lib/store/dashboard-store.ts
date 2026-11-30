@@ -103,7 +103,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
           id: newId(),
           type,
           title: { th: "กล่องข้อความ", en: "Text box" },
-          display: { variant: "plain", format: "compact", compare: ["none"], showPlan: false, showValues: true, smooth: true },
+          display: { variant: "plain", format: "compact", compare: ["none"], showPlan: false, showValues: true, smooth: true, stacked: false },
           content: defaultTextContent(),
           layout: { x: 0, y: bottomOf(d.widgets), w: 4, h: 4 },
         };
@@ -129,6 +129,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
           showPlan: type !== "kpi",
           showValues: true,
           smooth: true,
+          stacked: false,
         },
         layout: { x: 0, y: bottomOf(d.widgets), w: type === "kpi" ? 3 : 6, h: type === "kpi" ? 4 : 6 },
       };

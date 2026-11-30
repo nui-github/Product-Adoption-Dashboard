@@ -49,6 +49,12 @@ If you change these, re-run the validator for both modes.
 Charts: 2px lines, 4px dots with a card-coloured ring, horizontal grid only, y-axis from 0,
 months after the selected range shaded as **Plan** when "show plan" is on.
 
+Chart types: line, area, column (grouped, or stacked with a 2px card-coloured gap, top ends rounded 4px on the baseline), bar comparison
+(horizontal bars, one per metric, as long as its share of the largest) and donut (62% hole, 2px gaps, total in the middle, a legend with the
+value and the percentage). Colour is never the only cue: the bar comparison and the donut always list the metric names and values.
+Metrics of a bar comparison or a donut are reduced over the date range (sum, latest or average): mixing a total with a level is the
+person's choice, so label the box accordingly.
+
 ## Themes
 
 The header's palette button opens the theme picker (`components/app/theme-menu.tsx`, `theme-panel.tsx`).
