@@ -18,8 +18,9 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Editor state lives in `lib/store/dashboard-store.ts` (zustand). Widgets read the store only through props/hooks shown there.
 
 ## Data connection rules
-- A product's data source (REST / GraphQL / CSV or Sheets / Webhook / mock) is a `ProductConnection` (`lib/schema/connection.ts`), set per product on `/p/{id}/settings/data`. See docs/DATA-CONNECTIONS.md.
+- A product's data source (mock / REST / Excel Online via Microsoft SSO) is a `ProductConnection` (`lib/schema/connection.ts`), set per product on `/p/{id}/settings/data`. See docs/DATA-CONNECTIONS.md.
 - **Never store, log, display or send a secret value.** Auth holds only `secretRef`, the NAME of a server environment variable (`^[A-Z][A-Z0-9_]{1,63}$`). Values are read on the server only. Never put one in a `NEXT_PUBLIC_*` variable.
+- Microsoft access/refresh tokens are server-side only (encrypted); the saved `ExcelConfig` holds just name, email, organisation and granted scopes. Read-only Graph scopes only (`Files.Read`), never `ReadWrite`. The Microsoft sign-in dialog in this build is a simulation: keep it labelled as such and don't copy Microsoft's branding.
 - Real upstream calls run on the server (route handlers), never in the browser. A route that fetches a user-supplied URL must enforce https, a host allowlist, no private addresses, no redirects, a timeout and a size cap (SSRF).
 - Dashboards use mock data in this build even when a connection is saved. Don't present the simulated "Test connection" as a real test, and don't wire fetches into components: add them in `lib/data` / route handlers.
 - Build requests and read answers with `lib/connections/execute.ts` (pure); don't duplicate that logic.

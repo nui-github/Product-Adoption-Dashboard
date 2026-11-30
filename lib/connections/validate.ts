@@ -1,7 +1,7 @@
 import type { MessageKey } from "@/lib/i18n/dictionaries";
 import type { Product } from "@/lib/products/registry";
-import type { Auth, ProductConnection } from "@/lib/schema/connection";
-import { SECRET_REF, fillTemplate, type RequestContext } from "./execute";
+import type { ProductConnection } from "@/lib/schema/connection";
+import { SECRET_REF, fillTemplate, isExcelFileUrl, type RequestContext } from "./execute";
 
 /** field path ("rest.url", "rest.auth.secretRef", …) -> message key. Empty = valid. */
 export type ConnectionErrors = Record<string, MessageKey>;
@@ -35,14 +35,6 @@ function checkJson(text: string): MessageKey | null {
   }
 }
 
-function checkAuth(auth: Auth, prefix: string, errors: ConnectionErrors) {
-  if (auth.type === "none") return;
-  if (!auth.secretRef.trim()) errors[`${prefix}.secretRef`] = "conn.err.required";
-  else if (!SECRET_REF.test(auth.secretRef)) errors[`${prefix}.secretRef`] = "conn.err.secretRef";
-  if (auth.type === "apiKey" && !auth.headerName.trim()) errors[`${prefix}.headerName`] = "conn.err.required";
-  if (auth.type === "basic" && !auth.username.trim()) errors[`${prefix}.username`] = "conn.err.required";
-}
-
 /** Validates only the source that is active; the other configs are saved as drafts. */
 export function validateConnection(conn: ProductConnection, product: Product): ConnectionErrors {
   const e: ConnectionErrors = {};
@@ -58,40 +50,27 @@ export function validateConnection(conn: ProductConnection, product: Product): C
       const body = checkJson(c.body);
       if (body) e["rest.body"] = body;
     }
-    checkAuth(c.auth, "rest.auth", e);
+    const a = c.auth;
+    if (a.type !== "none") {
+      if (!a.secretRef.trim()) e["rest.auth.secretRef"] = "conn.err.required";
+      else if (!SECRET_REF.test(a.secretRef)) e["rest.auth.secretRef"] = "conn.err.secretRef";
+      if (a.type === "apiKey" && !a.headerName.trim()) e["rest.auth.headerName"] = "conn.err.required";
+      if (a.type === "basic" && !a.username.trim()) e["rest.auth.username"] = "conn.err.required";
+    }
     need("rest.mapping.periodField", c.mapping.periodField);
     need("rest.mapping.valueField", c.mapping.valueField);
   }
 
-  if (conn.active === "graphql") {
-    const c = conn.graphql;
-    const url = checkUrl(c.url);
-    if (url) e["graphql.url"] = url;
-    need("graphql.query", c.query);
-    const vars = checkJson(c.variables);
-    if (vars) e["graphql.variables"] = vars;
-    checkAuth(c.auth, "graphql.auth", e);
-    need("graphql.mapping.periodField", c.mapping.periodField);
-    need("graphql.mapping.valueField", c.mapping.valueField);
-  }
-
-  if (conn.active === "file") {
-    const c = conn.file;
-    if (c.kind === "upload" && !c.fileName) e["file.fileName"] = "conn.err.noFile";
-    if (c.kind === "sheets") {
-      if (!c.sheetUrl.trim()) e["file.sheetUrl"] = "conn.err.required";
-      else if (!/^https:\/\/docs\.google\.com\/spreadsheets\//.test(c.sheetUrl.trim())) e["file.sheetUrl"] = "conn.err.sheetUrl";
-    }
-    need("file.periodColumn", c.periodColumn);
+  if (conn.active === "excel") {
+    const c = conn.excel;
+    if (!c.account) e["excel.account"] = "conn.err.notSignedIn";
+    if (!c.fileUrl.trim()) e["excel.fileUrl"] = "conn.err.required";
+    else if (!isExcelFileUrl(c.fileUrl)) e["excel.fileUrl"] = "conn.err.excelUrl";
+    need("excel.sheet", c.sheet);
+    need("excel.periodColumn", c.periodColumn);
+    if (c.range.trim() && !/^[A-Za-z]{1,3}\d{1,7}(:[A-Za-z]{1,3}\d{1,7})?$/.test(c.range.trim())) e["excel.range"] = "conn.err.range";
     const mapped = product.metrics.some((m) => (c.metricColumns[m.id] ?? "").trim());
-    if (!mapped) e["file.metricColumns"] = "conn.err.noMetricCols";
-  }
-
-  if (conn.active === "webhook") {
-    const c = conn.webhook;
-    need("webhook.signatureHeader", c.signatureHeader);
-    if (!c.secretRef.trim()) e["webhook.secretRef"] = "conn.err.required";
-    else if (!SECRET_REF.test(c.secretRef)) e["webhook.secretRef"] = "conn.err.secretRef";
+    if (!mapped) e["excel.metricColumns"] = "conn.err.noMetricCols";
   }
 
   return e;

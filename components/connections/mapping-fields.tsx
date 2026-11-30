@@ -18,7 +18,7 @@ export function MappingFields({
   mapping: Mapping;
   onChange(next: Mapping): void;
   errors: ConnectionErrors;
-  /** "rest" | "graphql" */
+  /** "rest" */
   prefix: string;
   product: Product;
 }) {

@@ -7,10 +7,12 @@ export const defaultMapping = (): Mapping => ({
   metricKeys: {},
 });
 
+/** Delegated Microsoft Graph permissions the Excel source asks for (least privilege for reading). */
+export const EXCEL_SCOPES = ["Files.Read", "User.Read", "offline_access"] as const;
+
 /**
- * A fresh setting: Mock is active. REST and GraphQL are pre-filled with example.com
- * values so the form and the simulated test show something sensible right away.
- * They are examples, not real endpoints.
+ * A fresh setting: Mock is active. REST is pre-filled with example.com values so the form and
+ * the simulated test show something sensible right away. They are examples, not a real endpoint.
  */
 export function defaultConnection(productId: string): ProductConnection {
   return {
@@ -30,24 +32,15 @@ export function defaultConnection(productId: string): ProductConnection {
       auth: { type: "bearer", headerName: "X-API-Key", username: "", secretRef: "" },
       mapping: defaultMapping(),
     },
-    graphql: {
-      url: "https://api.example.com/graphql",
-      query:
-        "query Series($product: String!, $metric: String!, $from: String!, $to: String!) {\n  series(product: $product, metric: $metric, from: $from, to: $to) {\n    month\n    value\n  }\n}",
-      variables: '{\n  "product": "{productId}",\n  "metric": "{metric}",\n  "from": "{fromMonth}",\n  "to": "{toMonth}"\n}',
-      headers: [],
-      auth: { type: "bearer", headerName: "X-API-Key", username: "", secretRef: "" },
-      mapping: { ...defaultMapping(), dataPath: "data.series" },
-    },
-    file: {
-      kind: "upload",
+    excel: {
+      account: null,
+      fileUrl: "",
       fileName: "",
-      sheetUrl: "",
-      columns: [],
-      rowCount: 0,
-      periodColumn: "month",
+      sheet: "Data",
+      range: "",
+      periodColumn: "Month",
       metricColumns: {},
+      columns: [],
     },
-    webhook: { signatureHeader: "X-Signature", secretRef: "" },
   };
 }

@@ -1,15 +1,17 @@
 /**
- * Pure helpers that turn a saved connection into an HTTP request and turn the
- * answer into monthly values. No network, no storage, no secrets in this file.
+ * Pure helpers that turn a saved connection into HTTP requests and turn answers into monthly
+ * values. No network, no storage, no secrets and no tokens in this file.
  *
- * Used today by the simulated "Test connection". A developer reuses the same
- * functions in a server route handler to make the real call (docs/DATA-CONNECTIONS.md):
- *   const req = buildRequest("rest", cfg, ctx, (ref) => process.env[ref] ?? null);
- *   const json = await (await fetch(req.url, req)).json();
- *   const { points } = extractSeries(json, cfg.mapping);
+ * Used today by the simulated "Test connection" and the "try the mapping" boxes. A developer
+ * reuses the same functions in a server route handler to make the real calls
+ * (docs/DATA-CONNECTIONS.md):
+ *   REST : buildRequest(cfg, ctx, ref => process.env[ref] ?? null) -> fetch -> extractSeries(json, cfg.mapping)
+ *   Excel: buildExcelRequests(cfg, accessToken) -> two Graph calls -> extractFromTable(values, …)
  */
 import type { SeriesPoint } from "@/lib/data/types";
-import type { Auth, GraphqlConfig, KeyValue, Mapping, RestConfig } from "@/lib/schema/connection";
+import type { Auth, ExcelConfig, KeyValue, Mapping, RestConfig } from "@/lib/schema/connection";
+
+/* ───────────────────────────── REST ───────────────────────────── */
 
 export interface RequestContext {
   productId: string;
@@ -60,32 +62,16 @@ function applyHeaders(headers: Record<string, string>, list: KeyValue[], ctx: Re
   for (const { key, value } of list) if (key.trim()) headers[key.trim()] = fillTemplate(value, ctx);
 }
 
-/** Throws on an invalid URL or invalid JSON variables; callers show the message. */
-export function buildRequest(
-  kind: "rest" | "graphql",
-  cfg: RestConfig | GraphqlConfig,
-  ctx: RequestContext,
-  secret: SecretResolver,
-): BuiltRequest {
+/** Throws on an invalid URL; callers show the message. */
+export function buildRequest(cfg: RestConfig, ctx: RequestContext, secret: SecretResolver): BuiltRequest {
   const url = new URL(fillTemplate(cfg.url, ctx));
   const headers: Record<string, string> = { Accept: "application/json" };
-
-  if (kind === "rest") {
-    const rest = cfg as RestConfig;
-    for (const { key, value } of rest.query) if (key.trim()) url.searchParams.append(key.trim(), fillTemplate(value, ctx));
-    applyHeaders(headers, rest.headers, ctx);
-    applyAuth(headers, rest.auth, secret);
-    const body = rest.method === "POST" && rest.body.trim() ? fillTemplate(rest.body, ctx) : undefined;
-    if (body) headers["Content-Type"] = "application/json";
-    return { method: rest.method, url: url.toString(), headers, body };
-  }
-
-  const gql = cfg as GraphqlConfig;
-  applyHeaders(headers, gql.headers, ctx);
-  applyAuth(headers, gql.auth, secret);
-  headers["Content-Type"] = "application/json";
-  const variables = gql.variables.trim() ? JSON.parse(fillTemplate(gql.variables, ctx)) : {};
-  return { method: "POST", url: url.toString(), headers, body: JSON.stringify({ query: gql.query, variables }) };
+  for (const { key, value } of cfg.query) if (key.trim()) url.searchParams.append(key.trim(), fillTemplate(value, ctx));
+  applyHeaders(headers, cfg.headers, ctx);
+  applyAuth(headers, cfg.auth, secret);
+  const body = cfg.method === "POST" && cfg.body.trim() ? fillTemplate(cfg.body, ctx) : undefined;
+  if (body) headers["Content-Type"] = "application/json";
+  return { method: cfg.method, url: url.toString(), headers, body };
 }
 
 /** Human-readable form of a request (for the preview panel). */
@@ -140,10 +126,9 @@ export function extractSeries(json: unknown, mapping: Mapping): Extracted {
   const points: SeriesPoint[] = [];
   let skipped = 0;
   for (const row of rows) {
-    const period = String((row as Record<string, unknown>)?.[mapping.periodField] ?? "").slice(0, 7);
-    const raw = (row as Record<string, unknown>)?.[mapping.valueField];
-    const value = raw === null || raw === undefined || raw === "" ? null : Number(raw);
-    if (!/^\d{4}-\d{2}$/.test(period) || (value !== null && Number.isNaN(value))) {
+    const period = parseMonth((row as Record<string, unknown>)?.[mapping.periodField]);
+    const value = parseValue((row as Record<string, unknown>)?.[mapping.valueField]);
+    if (!period || value === undefined) {
       skipped += 1;
       continue;
     }
@@ -162,3 +147,141 @@ export function sampleResponse(mapping: Mapping, points: SeriesPoint[]): unknown
 
 /** Variable names for secrets: capitals, digits, underscore. */
 export const SECRET_REF = /^[A-Z][A-Z0-9_]{1,63}$/;
+
+/* ───────────────────── cell values (JSON and Excel) ───────────────────── */
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, "0")}`;
+
+/**
+ * A month from what a cell or field holds, as "YYYY-MM", or null if unreadable.
+ * Understands: 2025-04 · 2025-04-30 · 2025/04 · "Apr 2025" · "Apr-25" · "April 2025" ·
+ * and real Excel dates (serial numbers such as 45747, which Excel stores for date cells).
+ * Not understood: Thai month names and Buddhist-era years; use ISO text or real dates.
+ */
+export function parseMonth(cell: unknown): string | null {
+  if (cell === null || cell === undefined || cell === "") return null;
+  if (typeof cell === "number" || (typeof cell === "string" && /^\d{4,6}(\.\d+)?$/.test(cell.trim()) && Number(cell) > 20000)) {
+    const n = Number(cell);
+    if (n > 20000 && n < 80000) {
+      const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000);
+      return ym(d.getUTCFullYear(), d.getUTCMonth() + 1);
+    }
+  }
+  const s = String(cell).trim();
+  let m = /^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?/.exec(s);
+  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12) return ym(Number(m[1]), Number(m[2]));
+  m = /^([A-Za-z]{3,9})[\s\-/,.]*(\d{2}|\d{4})$/.exec(s);
+  if (m) {
+    const idx = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase());
+    if (idx >= 0) return ym(m[2].length === 2 ? 2000 + Number(m[2]) : Number(m[2]), idx + 1);
+  }
+  return null;
+}
+
+/**
+ * A number from a cell or field. Returns null for an empty cell ("" or "-"), undefined when it
+ * is not a number (the row is skipped). Accepts "1,234" and "1 234".
+ */
+export function parseValue(cell: unknown): number | null | undefined {
+  if (cell === null || cell === undefined) return null;
+  if (typeof cell === "number") return Number.isFinite(cell) ? cell : undefined;
+  const s = String(cell).trim();
+  if (s === "" || s === "-" || s === "–") return null;
+  const n = Number(s.replaceAll(",", "").replaceAll(/\s/g, ""));
+  return Number.isNaN(n) ? undefined : n;
+}
+
+/* ───────────────────────── Excel Online (Microsoft Graph) ───────────────────────── */
+
+/** Excel Online files live on OneDrive or SharePoint. Anything else is refused. */
+export function isExcelFileUrl(text: string): boolean {
+  try {
+    const u = new URL(text.trim());
+    if (u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase();
+    return h === "onedrive.live.com" || h === "1drv.ms" || h === "sharepoint.com" || h.endsWith(".sharepoint.com");
+  } catch {
+    return false;
+  }
+}
+
+/** Best guess of the file name from a link; the real name comes from Microsoft Graph. */
+export function fileNameFromUrl(text: string): string {
+  try {
+    const parts = new URL(text.trim()).pathname.split("/").filter(Boolean);
+    const named = [...parts].reverse().find((p) => /\.xls[xm]$/i.test(decodeURIComponent(p)));
+    return named ? decodeURIComponent(named) : "Workbook.xlsx";
+  } catch {
+    return "Workbook.xlsx";
+  }
+}
+
+/** Graph's encoding of a sharing link: "u!" + base64url(link). Lets us resolve a pasted link to a file. */
+export function encodeSharingUrl(link: string): string {
+  const b64 = btoa(unescape(encodeURIComponent(link.trim())));
+  return `u!${b64.replace(/=+$/, "").replaceAll("/", "_").replaceAll("+", "-")}`;
+}
+
+export interface ExcelRequests {
+  /** Link -> drive item (gives driveId and itemId). */
+  resolve: BuiltRequest;
+  /** Cells of the sheet. `{driveId}` and `{itemId}` come from the first answer. */
+  read: BuiltRequest;
+}
+
+const GRAPH = "https://graph.microsoft.com/v1.0";
+
+/**
+ * The two Microsoft Graph calls that read a workbook with a delegated token. Read-only
+ * (`Files.Read`). `accessToken` null prints a placeholder (previews); never print a real one.
+ */
+export function buildExcelRequests(cfg: ExcelConfig, accessToken: string | null, item?: { driveId: string; itemId: string }): ExcelRequests {
+  const auth = `Bearer ${accessToken ?? "‹Microsoft access token›"}`;
+  const headers = { Accept: "application/json", Authorization: auth };
+  const sheet = encodeURIComponent(cfg.sheet.trim());
+  const base = `${GRAPH}/drives/${item?.driveId ?? "{driveId}"}/items/${item?.itemId ?? "{itemId}"}/workbook/worksheets/${sheet}`;
+  const cells = cfg.range.trim() ? `/range(address='${cfg.range.trim().toUpperCase()}')` : "/usedRange(valuesOnly=true)";
+  return {
+    resolve: { method: "GET", url: `${GRAPH}/shares/${encodeSharingUrl(cfg.fileUrl)}/driveItem?$select=id,name,parentReference`, headers },
+    read: { method: "GET", url: `${base}${cells}?$select=values`, headers },
+  };
+}
+
+/** Text copied from Excel (tab-separated cells, one row per line) -> rows of cells. */
+export function parseTsv(text: string): string[][] {
+  return text
+    .replace(/^﻿/, "")
+    .split(/\r?\n/)
+    .filter((l) => l.trim())
+    .map((l) => l.split("\t").map((c) => c.trim()));
+}
+
+export interface ExtractedTable extends Extracted {
+  /** Which header was not found in the first row. */
+  missing?: "period" | "value";
+}
+
+/**
+ * Rows of cells (first row = headers; Graph's `values`, or pasted cells) -> monthly points
+ * for one metric, found by the header text of its column.
+ */
+export function extractFromTable(rows: unknown[][], periodHeader: string, valueHeader: string): ExtractedTable {
+  const header = (rows[0] ?? []).map((c) => String(c ?? "").trim().toLowerCase());
+  const p = header.indexOf(periodHeader.trim().toLowerCase());
+  const v = header.indexOf(valueHeader.trim().toLowerCase());
+  if (p < 0) return { points: [], skipped: 0, missing: "period" };
+  if (v < 0) return { points: [], skipped: 0, missing: "value" };
+  const points: SeriesPoint[] = [];
+  let skipped = 0;
+  for (const row of rows.slice(1)) {
+    const period = parseMonth(row[p]);
+    const value = parseValue(row[v]);
+    if (!period || value === undefined) {
+      skipped += 1;
+      continue;
+    }
+    points.push({ period, value });
+  }
+  return { points, skipped };
+}

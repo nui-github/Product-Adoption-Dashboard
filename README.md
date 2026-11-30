@@ -50,7 +50,7 @@ Brand: Ai-BOX Brand CI 2025 (IBM Plex Sans Thai, navy/blue/green).
   number format, YoY/MoM comparison, colour, notes, plan shading
 - One date range for the whole dashboard, with quick ranges
 - Present mode (full screen, fits the screen), PNG and PDF export
-- Data-source settings per product: REST, GraphQL, CSV/Google Sheets, Webhook or mock (saved; real calls are for the developer)
+- Data-source settings per product: mock, REST or Excel Online with Microsoft sign-in (saved; real calls and the real sign-in are for the developer)
 - Thai/English UI, light/dark theme
 
 ## Docs

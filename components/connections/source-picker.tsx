@@ -18,7 +18,7 @@ export function SourcePicker({
 }) {
   const { t } = useI18n();
   return (
-    <div role="radiogroup" aria-label={t("conn.pick")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div role="radiogroup" aria-label={t("conn.pick")} className="grid gap-3 sm:grid-cols-3">
       {SOURCE_TYPES.map((type) => {
         const Icon = sourceIcon[type];
         const selected = type === value;

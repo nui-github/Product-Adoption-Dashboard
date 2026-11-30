@@ -5,7 +5,7 @@ import { CircleAlert, CircleCheck, Loader2, Minus, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { extractSeries } from "@/lib/connections/execute";
+import { extractFromTable, extractSeries, parseTsv } from "@/lib/connections/execute";
 import { testConnection, type TestResult } from "@/lib/connections/test-connection";
 import type { SeriesPoint } from "@/lib/data/types";
 import { formatNumber, formatPeriod } from "@/lib/format";
@@ -68,7 +68,7 @@ function SeriesTable({ points }: { points: SeriesPoint[] }) {
 function TryMapping({ connection }: { connection: ProductConnection }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
-  const mapping = connection.active === "graphql" ? connection.graphql.mapping : connection.rest.mapping;
+  const mapping = connection.rest.mapping;
 
   const outcome = useMemo(() => {
     if (!text.trim()) return null;
@@ -126,9 +126,68 @@ function TryMapping({ connection }: { connection: ProductConnection }) {
 }
 
 /**
+ * Copy cells from Excel (header row + some rows) and paste: the SAVED column mapping reads them
+ * right here in the browser. Catches a wrong header name or an unreadable month format.
+ */
+function TryExcel({ connection, metricId }: { connection: ProductConnection; metricId: string }) {
+  const { t } = useI18n();
+  const [text, setText] = useState("");
+  const x = connection.excel;
+  const valueHeader = (x.metricColumns[metricId] ?? "").trim();
+
+  const outcome = useMemo(() => {
+    if (!text.trim()) return null;
+    if (!valueHeader) return { kind: "noMetric" as const };
+    const r = extractFromTable(parseTsv(text), x.periodColumn, valueHeader);
+    if (r.missing) return { kind: "missing" as const, name: r.missing === "period" ? x.periodColumn : valueHeader };
+    if (r.points.length === 0) return { kind: "none" as const };
+    return { kind: "ok" as const, points: r.points, skipped: r.skipped };
+  }, [text, x.periodColumn, valueHeader]);
+
+  return (
+    <div className="grid gap-2 border-t pt-4">
+      <p className="text-sm font-semibold">{t("conn.excel.paste.title")}</p>
+      <p className="text-xs text-muted-foreground">{t("conn.excel.paste.hint")}</p>
+      <Textarea
+        aria-label={t("conn.excel.paste.title")}
+        rows={6}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        spellCheck={false}
+        className="font-mono text-xs"
+      />
+      {outcome?.kind === "noMetric" && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("conn.excel.paste.noMetric")}
+        </p>
+      )}
+      {outcome?.kind === "missing" && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("conn.excel.paste.noColumn", { name: outcome.name })}
+        </p>
+      )}
+      {outcome?.kind === "none" && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("conn.try.none")}
+        </p>
+      )}
+      {outcome?.kind === "ok" && (
+        <div className="grid gap-2" aria-live="polite">
+          <p className="flex items-center gap-2 text-sm">
+            <CircleCheck className="size-4 text-chart-2" /> {t("conn.try.read", { n: outcome.points.length })}
+          </p>
+          {outcome.skipped > 0 && <p className="text-xs text-muted-foreground">{t("conn.test.skipped", { n: outcome.skipped })}</p>}
+          <SeriesTable points={outcome.points} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Simulated test (lib/connections/test-connection.ts): checks the settings, shows the request a
- * real call would send and the sample answer the source should return. For REST and GraphQL it
- * also lets the user try the mapping on a real pasted answer.
+ * real call would send and the sample answer the source should return. It also lets the user try the
+ * mapping on a real pasted answer (REST: JSON, Excel: cells copied from the workbook).
  */
 export function TestPanel({
   product,
@@ -148,14 +207,15 @@ export function TestPanel({
 
   const metricItems = product.metrics.map((m) => ({ value: m.id, label: l(m.label) }));
   const isMock = connection.active === "mock";
-  const isJson = connection.active === "rest" || connection.active === "graphql";
+  const isRest = connection.active === "rest";
+  const isExcel = connection.active === "excel";
 
   const run = async () => {
     onAttempt();
     setRunning(true);
     setCrash(null);
     try {
-      setResult(await testConnection({ product, connection, metricId, origin: window.location.origin }));
+      setResult(await testConnection({ product, connection, metricId, }));
     } catch (err) {
       // e.g. a URL or JSON template that only fails once its placeholders are filled
       setResult(null);
@@ -167,8 +227,14 @@ export function TestPanel({
 
   const steps: Array<[StepState, string]> = [
     [result ? (result.validate.ok ? "ok" : "fail") : "idle", t("conn.test.step.validate")],
-    [result?.request || result?.webhook ? "ok" : "idle", t("conn.test.step.request")],
-    [result?.response || result?.webhook ? "ok" : "idle", t("conn.test.step.response")],
+    ...(isExcel
+      ? ([
+          [result?.excel?.signedIn ? "ok" : "idle", t("conn.test.step.signin")],
+          [result?.excel?.fileAccess ? "ok" : "idle", t("conn.test.step.access")],
+        ] as Array<[StepState, string]>)
+      : []),
+    [result?.request ? "ok" : "idle", t("conn.test.step.request")],
+    [result?.response ? "ok" : "idle", t("conn.test.step.response")],
   ];
 
   return (
@@ -214,9 +280,9 @@ export function TestPanel({
 
           {result?.request && <Code label={t("conn.test.request")} text={result.request} />}
           {result?.response && <Code label={t("conn.test.response")} text={result.response} />}
-          {result?.webhook && <Code label={t("conn.webhook.curl")} text={result.webhook.curl} />}
 
-          {isJson && <TryMapping connection={connection} />}
+          {isRest && <TryMapping connection={connection} />}
+          {isExcel && <TryExcel connection={connection} metricId={metricId} />}
         </>
       )}
     </Section>

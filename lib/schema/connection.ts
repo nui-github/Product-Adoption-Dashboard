@@ -2,14 +2,18 @@
  * Data-source settings of a product: HOW its numbers reach the dashboards.
  * One ProductConnection per product; every dashboard of that product uses it.
  *
- * SECRETS ARE NEVER STORED HERE. Auth fields hold only the NAME of a server-side
- * environment variable (`secretRef`, e.g. "ETAX_API_KEY"). The value lives in the
- * backend / Vercel environment and is read on the server when a call is made.
+ * Sources: mock (built in) · rest (we call an API) · excel (a workbook on OneDrive/SharePoint,
+ * read with the signed-in Microsoft account).
+ *
+ * NO SECRET OR TOKEN IS STORED HERE.
+ *  - REST auth holds only `secretRef`: the NAME of a server environment variable.
+ *  - Excel holds only who signed in (name, email, organisation) and which permissions were granted.
+ *    The Microsoft access/refresh tokens live on the server, never in this object or the browser.
  * See docs/DATA-CONNECTIONS.md.
  */
 import * as z from "zod/mini";
 
-export const SOURCE_TYPES = ["mock", "rest", "graphql", "file", "webhook"] as const;
+export const SOURCE_TYPES = ["mock", "rest", "excel"] as const;
 export const SourceType = z.enum(SOURCE_TYPES);
 export type SourceType = z.infer<typeof SourceType>;
 
@@ -53,48 +57,44 @@ export const RestConfig = z.object({
 });
 export type RestConfig = z.infer<typeof RestConfig>;
 
-export const GraphqlConfig = z.object({
-  url: z.string(),
-  query: z.string(),
-  /** JSON text; placeholders allowed. */
-  variables: z.string(),
-  headers: z.array(KeyValue),
-  auth: Auth,
-  mapping: Mapping,
+/** Who connected the workbook. Display only: the tokens stay on the server. */
+export const MicrosoftAccount = z.object({
+  name: z.string(),
+  email: z.string(),
+  /** Organisation (tenant) the account belongs to, e.g. "contoso.com". */
+  tenant: z.string(),
+  /** Delegated permissions the user agreed to, e.g. ["Files.Read", "User.Read", "offline_access"]. */
+  scopes: z.array(z.string()),
+  /** ISO time of consent. */
+  connectedAt: z.string(),
 });
-export type GraphqlConfig = z.infer<typeof GraphqlConfig>;
+export type MicrosoftAccount = z.infer<typeof MicrosoftAccount>;
 
-export const FileConfig = z.object({
-  kind: z.enum(["upload", "sheets"]),
-  /** upload: name of the chosen CSV (the file itself is not kept in this build). */
+export const ExcelConfig = z.object({
+  /** null = nobody has signed in yet. */
+  account: z.nullable(MicrosoftAccount),
+  /** Link of the workbook on OneDrive / SharePoint (Excel Online: Share, Copy link). */
+  fileUrl: z.string(),
+  /** Name read from the file once it is found. */
   fileName: z.string(),
-  /** sheets: link of a sheet published to the web as CSV. */
-  sheetUrl: z.string(),
-  /** Column names found in the CSV header. */
-  columns: z.array(z.string()),
-  rowCount: z.number(),
+  sheet: z.string(),
+  /** A1 address such as "A1:N40". Empty = the whole used range. */
+  range: z.string(),
+  /** Header cell text of the column with the month. */
   periodColumn: z.string(),
-  /** Our metric id -> the column that holds it. */
+  /** Our metric id -> header cell text of the column that holds it. */
   metricColumns: z.record(z.string(), z.string()),
+  /** Header cells found in the sheet (to suggest names). */
+  columns: z.array(z.string()),
 });
-export type FileConfig = z.infer<typeof FileConfig>;
-
-export const WebhookConfig = z.object({
-  /** Header that carries the HMAC signature of the body. */
-  signatureHeader: z.string(),
-  /** NAME of the environment variable that holds the signing secret. */
-  secretRef: z.string(),
-});
-export type WebhookConfig = z.infer<typeof WebhookConfig>;
+export type ExcelConfig = z.infer<typeof ExcelConfig>;
 
 export const ProductConnection = z.object({
   productId: z.string(),
   /** Which source the product uses. The other configs are kept so switching back loses nothing. */
   active: SourceType,
   rest: RestConfig,
-  graphql: GraphqlConfig,
-  file: FileConfig,
-  webhook: WebhookConfig,
+  excel: ExcelConfig,
   updatedAt: z.string(),
 });
 export type ProductConnection = z.infer<typeof ProductConnection>;

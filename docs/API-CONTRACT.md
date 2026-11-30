@@ -102,7 +102,7 @@ Store the widget list as opaque JSON if you like; the frontend validates it with
 
 ## Data-source setting (per product)
 
-Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret values**, only `secretRef` (the name of a server environment variable). Explained in docs/DATA-CONNECTIONS.md.
+Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret values or tokens**: REST keeps only `secretRef` (a server env variable name), Excel keeps only the signed-in account's name/email/organisation and granted scopes. Explained in docs/DATA-CONNECTIONS.md.
 
 | Method | Path | Body | Response |
 |---|---|---|---|
@@ -111,5 +111,3 @@ Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret 
 
 Only authorised managers may `PUT` it: it decides which URL the server calls and with which secret name.
 
-Webhook (when the `webhook` source is used): `POST /api/ingest/{productId}`, header `{signatureHeader}: sha256=<hex HMAC-SHA256 of the raw body>`,
-body `{ "metric": "etax.transactions", "period": "2025-04", "value": 322000 }`. Returns 204; 401 on a bad signature.

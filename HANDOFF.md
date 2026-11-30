@@ -10,7 +10,7 @@
 | ตัวเลขในกล่อง | **Mock** — `lib/data/mock/data.ts` (ม.ค.–เม.ย. 2025 จากสไลด์เดิม) |
 | การบันทึก dashboard | **localStorage** ของเบราว์เซอร์ — `lib/repositories/local-storage.ts` |
 | API provider / API repository | มีโครงพร้อม (`lib/data/api/provider.ts`, `lib/repositories/api.ts`) รอ endpoint จริง |
-| หน้าตั้งค่าแหล่งข้อมูลต่อ product (REST, GraphQL, CSV/Sheets, Webhook) | หน้าจอ, validation, การบันทึก เสร็จแล้ว (เก็บใน localStorage) **แต่ dashboard ยังใช้ mock ทุกกรณี** และ "ทดสอบการเชื่อมต่อ" เป็นการจำลอง (ดูหัวข้อ 8) |
+| หน้าตั้งค่าแหล่งข้อมูลต่อ product (Mock, REST, Excel Online ผ่าน Microsoft SSO) | หน้าจอ, validation, การบันทึก เสร็จแล้ว (เก็บใน localStorage) **แต่ dashboard ยังใช้ mock ทุกกรณี** และ "ทดสอบการเชื่อมต่อ" เป็นการจำลอง (ดูหัวข้อ 8) |
 | Login / สิทธิ์ผู้ใช้ | ยังไม่มี |
 | Test อัตโนมัติ | ยังไม่มี (`lib/data/kpi.ts` เป็น pure function เหมาะเริ่มเขียน unit test ก่อน) |
 
@@ -93,32 +93,18 @@
 
 ## 8. Data connections (ตั้งค่าแหล่งข้อมูลต่อ product)
 
-ผู้จัดการเข้าหน้า `/p/{productId}/settings/data` (ปุ่ม "ข้อมูล: …" ที่หน้ารายการ dashboard) เพื่อเลือกว่าตัวเลขของ product มาจากไหน
-ตั้งค่าครั้งเดียวต่อ product ทุก dashboard ของ product นั้นใช้ร่วมกัน
+หน้า `/p/{productId}/settings/data` (ปุ่ม "ข้อมูล: …" ที่หน้ารายการ dashboard) ตั้งค่าครั้งเดียวต่อ product
 
-| วิธี | ทิศทาง | ต้องกรอก |
-|---|---|---|
-| Mock (ค่าเริ่มต้น) | – | ไม่ต้องกรอก |
-| REST API | เราเรียกเขา | URL, method, query, headers, body, auth, ตำแหน่งตัวเลขใน JSON, ชื่อ metric ฝั่งต้นทาง |
-| GraphQL | เราเรียกเขา | endpoint, query, variables, headers, auth, ตำแหน่งตัวเลข, ชื่อ metric ฝั่งต้นทาง |
-| CSV / Google Sheets | เราอ่านไฟล์ | อัปโหลด CSV หรือลิงก์ชีตที่เผยแพร่เป็น CSV, คอลัมน์เดือน, คอลัมน์ของแต่ละ metric |
-| Webhook | เขาส่งมาที่เรา | ชื่อ header ลายเซ็น และชื่อตัวแปร secret สำหรับเซ็น |
+| วิธี | รายละเอียด |
+|---|---|
+| Mock | ค่าเริ่มต้น เหมือนเดิมทุกอย่าง |
+| REST API | URL, method, query, headers, body, auth (เก็บเฉพาะชื่อตัวแปร secret), ตำแหน่งตัวเลขใน JSON |
+| Excel Online | ไฟล์บน OneDrive/SharePoint **ต้องเข้าสู่ระบบด้วย Microsoft และอนุญาตให้อ่านไฟล์** (Files.Read, read-only) แล้วระบุชีต ช่วงเซลล์ และหัวคอลัมน์ของเดือนกับแต่ละ metric |
 
-**ที่ตกลงไว้ (ห้ามเปลี่ยนโดยไม่ถามเจ้าของงาน)**
-- ตั้งค่าต่อ product ไม่ใช่ต่อ dashboard
-- **เก็บแต่ "ชื่อตัวแปร secret" เช่น `ETAX_API_KEY` ไม่เก็บค่าจริง** ฟอร์มปฏิเสธข้อความที่ไม่ใช่ชื่อตัวแปร (ตัวพิมพ์ใหญ่ ตัวเลข `_`)
-  ค่าจริงตั้งใน Vercel → Environment Variables และอ่านฝั่ง server เท่านั้น ห้ามใส่ secret ในตัวแปร `NEXT_PUBLIC_*`
-- เวอร์ชันนี้ dashboard ใช้ mock ทั้งหมด การตั้งค่าถูกบันทึกแต่ยังไม่ถูกนำไปเรียก API จริง
+**ที่ตกลงไว้:** ตั้งค่าต่อ product · ไม่เก็บ secret/token ในเบราว์เซอร์หรือใน config (REST เก็บแค่ชื่อตัวแปร, Excel เก็บแค่ชื่อ/อีเมล/องค์กรของผู้ล็อกอิน ส่วน token อยู่ฝั่ง server) · เวอร์ชันนี้ dashboard ใช้ mock ทั้งหมด การล็อกอิน Microsoft และการทดสอบเป็นการจำลอง
+GraphQL / CSV / Webhook เคยทำแล้วถูกถอดออกตามคำขอ (ดู git commit 760f68b)
 
-**สิ่งที่ dev ต้องทำ (รายละเอียดและโค้ดตัวอย่างอยู่ใน [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md))**
-1. เก็บ `ProductConnection` ฝั่ง backend (`GET/PUT /products/{id}/connection`) แล้วสลับ `NEXT_PUBLIC_DASHBOARD_STORE=api`
-2. ทำ route handler ฝั่ง server ที่โหลดค่าตั้งไว้ → `buildRequest()` → `fetch` → `extractSeries()` (ฟังก์ชัน pure อยู่ใน `lib/connections/execute.ts` พร้อมใช้)
-3. **ป้องกัน SSRF ฝั่ง server (จำเป็น):** อนุญาตเฉพาะ https และโฮสต์ใน allowlist, ปฏิเสธ IP ภายใน/loopback/169.254.169.254, ห้าม follow redirect, ตั้ง timeout และจำกัดขนาด response, ห้ามส่ง error/header ของต้นทางกลับไปที่เบราว์เซอร์
-4. เปลี่ยนขั้น "ทดสอบการเชื่อมต่อ" (`lib/connections/test-connection.ts`) จากจำลองเป็นเรียก server route จริง
-5. ถ้าใช้ Webhook ต้องสร้าง `POST /api/ingest/{productId}` (ตรวจลายเซ็น HMAC-SHA256 บน raw body ก่อน parse); ถ้าใช้ CSV ต้องเก็บไฟล์และ parse ฝั่ง server
-6. ใส่ login และตรวจสิทธิ์ก่อนอนุญาตให้แก้การตั้งค่านี้ (มันกำหนดว่า server จะยิงไปที่ไหน)
+**ที่ dev ต้องทำ:** ลงทะเบียนแอปใน Microsoft Entra (single tenant), ต่อ sign-in จริง (authorization code + PKCE ฝั่ง server), เก็บ token แบบเข้ารหัส, route handler เรียก Microsoft Graph ด้วย `buildExcelRequests()` + `extractFromTable()`, ป้องกัน SSRF ของ REST, ใส่ company SSO ให้ทั้งระบบ
+**ต้องตัดสินใจกับเจ้าของข้อมูล:** ตอนดู dashboard ใช้สิทธิ์ของใคร (ผู้เชื่อมต่อไฟล์ หรือผู้ดูแต่ละคน) ดูหัวข้อ "Open decision" ใน [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md)
 
-**ข้อควรรู้เรื่องหน้าจอ**
-- "ทดสอบการเชื่อมต่อ" เป็นการจำลอง: ตรวจว่ากรอกครบ, สร้าง request, แสดงตัวอย่างคำตอบที่ต้นทางควรส่งกลับ (สร้างจาก mapping เอง จึงพิสูจน์ไม่ได้ว่า mapping ตรงกับ API จริง)
-- ส่วน "ลอง mapping กับคำตอบจริง" ใช้งานได้จริง: วาง JSON ที่ API ส่งกลับ ระบบลอง mapping ในเบราว์เซอร์และบอกว่าอ่านได้กี่เดือน หรือ path ผิด
-- อัปโหลด CSV อ่านแค่แถวหัวคอลัมน์ในเบราว์เซอร์ ไม่เก็บไฟล์ ไม่ส่งไปไหน
+รายละเอียดทั้งหมด โค้ดตัวอย่าง และ checklist อยู่ใน [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md)

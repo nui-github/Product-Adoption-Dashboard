@@ -10,7 +10,7 @@ app/  (routes, thin)
        ├─ lib/repositories       where saved dashboards live   (local-storage | api)
        └─ lib/data               where numbers come from       (mock | api)
 lib/schema      zod schema of Dashboard / Widget / ProductConnection  (= API contract)
-lib/connections data-source settings: defaults, validation, request builder + response reader (pure), simulated test
+lib/connections data-source settings: defaults, validation, REST/Graph request builders + readers (pure), simulated test
 lib/products    product registry + metric catalogue
 lib/templates   layout templates
 lib/i18n        TH/EN strings + provider
@@ -45,7 +45,7 @@ Widget (KPI / chart) ── useKpi / useSeries ──▶ dataProvider.getKpi / g
 | `/p/[productId]` | dashboards of a product |
 | `/p/[productId]/new` | choose a layout template, name, create |
 | `/p/[productId]/d/[dashboardId]` | view / edit (`?edit=1`) / present |
-| `/p/[productId]/settings/data` | data-source settings (REST, GraphQL, CSV/Sheets, Webhook, mock); see docs/DATA-CONNECTIONS.md |
+| `/p/[productId]/settings/data` | data-source settings (mock, REST, Excel Online); see docs/DATA-CONNECTIONS.md |
 
 ## Grid
 

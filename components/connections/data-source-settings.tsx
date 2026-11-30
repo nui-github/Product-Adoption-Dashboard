@@ -11,12 +11,10 @@ import { useI18n } from "@/lib/i18n/provider";
 import { getProduct } from "@/lib/products/registry";
 import { connectionRepository } from "@/lib/repositories/connection-repository";
 import type { ProductConnection, SourceType } from "@/lib/schema/connection";
-import { FileForm } from "./file-form";
-import { GraphqlForm } from "./graphql-form";
+import { ExcelForm } from "./excel-form";
 import { RestForm } from "./rest-form";
 import { SourcePicker } from "./source-picker";
 import { TestPanel } from "./test-panel";
-import { WebhookForm } from "./webhook-form";
 
 /** Per-product data-source settings: choose how numbers arrive, fill the form, test, save. */
 export function DataSourceSettings({ productId }: { productId: string }) {
@@ -107,14 +105,8 @@ export function DataSourceSettings({ productId }: { productId: string }) {
           {draft.active === "rest" && (
             <RestForm value={draft.rest} onChange={(v) => set("rest", v)} errors={shown} product={product} />
           )}
-          {draft.active === "graphql" && (
-            <GraphqlForm value={draft.graphql} onChange={(v) => set("graphql", v)} errors={shown} product={product} />
-          )}
-          {draft.active === "file" && (
-            <FileForm value={draft.file} onChange={(v) => set("file", v)} errors={shown} product={product} />
-          )}
-          {draft.active === "webhook" && (
-            <WebhookForm value={draft.webhook} onChange={(v) => set("webhook", v)} errors={shown} product={product} />
+          {draft.active === "excel" && (
+            <ExcelForm value={draft.excel} onChange={(v) => set("excel", v)} errors={shown} product={product} />
           )}
 
           <TestPanel product={product} connection={draft} onAttempt={() => setAttempted(true)} />
