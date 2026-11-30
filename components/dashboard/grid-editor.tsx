@@ -45,7 +45,7 @@ export function GridEditor({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const breakpoints = keepDesktopLayout ? { lg: 480, md: 300, sm: 0 } : BREAKPOINTS;
+  const breakpoints = keepDesktopLayout ? { lg: 440, md: 300, sm: 0 } : BREAKPOINTS;
   const breakpoint = width >= breakpoints.lg ? "lg" : width >= breakpoints.md ? "md" : "sm";
   // Arranging only on the 12-column desktop grid, which is what gets saved.
   const canArrange = breakpoint === "lg";

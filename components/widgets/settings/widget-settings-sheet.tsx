@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { PANEL_DEFAULT, PANEL_MIN, maxPanelFor } from "@/lib/panel-size";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,8 +38,79 @@ const AGGREGATIONS: Aggregation[] = ["sum", "latest", "avg"];
 const FORMATS: NumberFormat[] = ["compact", "full", "million", "percent"];
 const VARIANTS: TileVariant[] = ["navy", "sky", "mint", "plain"];
 
-/** Width of the docked panel on large screens. DashboardScreen reserves the same space (PANEL_WIDTH_CLASS). */
-export const PANEL_WIDTH_CLASS = "lg:w-[28rem]";
+/**
+ * Drag handle on the panel's left edge. Dragging left widens the panel, right narrows it (never below
+ * PANEL_MIN, about two thirds of the default, and never so wide that the dashboard loses its room).
+ * Keyboard: Left/Right arrows (Shift = bigger steps), double-click resets. Hidden below 1024px,
+ * where the panel overlays and has a fixed width.
+ */
+function ResizeHandle() {
+  const { t } = useI18n();
+  const width = useDashboardStore((s) => s.panelWidth);
+  const resizing = useDashboardStore((s) => s.panelResizing);
+  const { setPanelWidth, setPanelResizing } = useDashboardStore.getState();
+
+  // While dragging, keep the cursor and block text selection everywhere.
+  useEffect(() => {
+    if (!resizing) return;
+    const { cursor, userSelect } = document.body.style;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    return () => {
+      document.body.style.cursor = cursor;
+      document.body.style.userSelect = userSelect;
+    };
+  }, [resizing]);
+
+  const limit = (px: number) => Math.min(px, maxPanelFor(window.innerWidth));
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t("settings.resize")}
+      aria-valuemin={PANEL_MIN}
+      aria-valuemax={typeof window === "undefined" ? 720 : maxPanelFor(window.innerWidth)}
+      aria-valuenow={width}
+      tabIndex={0}
+      title={t("settings.resize")}
+      data-export-ignore
+      className="group/handle absolute inset-y-0 -left-1.5 z-10 hidden w-3 cursor-col-resize touch-none items-center justify-center outline-none lg:flex"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setPanelResizing(true);
+      }}
+      onPointerMove={(e) => {
+        // The panel is fixed to the right edge of the page area, which excludes the scrollbar.
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) setPanelWidth(limit(document.documentElement.clientWidth - e.clientX));
+      }}
+      onPointerUp={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+        setPanelResizing(false);
+        setPanelWidth(useDashboardStore.getState().panelWidth, true);
+      }}
+      onPointerCancel={() => setPanelResizing(false)}
+      onDoubleClick={() => setPanelWidth(PANEL_DEFAULT, true)}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 64 : 16;
+        if (e.key === "ArrowLeft") setPanelWidth(limit(width + step), true);
+        else if (e.key === "ArrowRight") setPanelWidth(limit(width - step), true);
+        else if (e.key === "Home") setPanelWidth(PANEL_MIN, true);
+        else if (e.key === "End") setPanelWidth(maxPanelFor(window.innerWidth), true);
+        else return;
+        e.preventDefault();
+      }}
+    >
+      <span
+        className={cn(
+          "h-12 w-1 rounded-full bg-border transition-colors group-hover/handle:bg-primary group-focus-visible/handle:bg-primary",
+          resizing && "bg-primary",
+        )}
+      />
+    </div>
+  );
+}
 
 /**
  * Settings of the selected widget (`editingWidgetId` in the store).
@@ -71,11 +143,11 @@ export function WidgetSettingsSheet() {
     <aside
       aria-label={t("settings.title")}
       className={cn(
-        "fixed top-14 right-0 bottom-0 z-30 flex w-full flex-col border-l bg-popover text-sm text-popover-foreground shadow-2xl sm:max-w-md lg:max-w-none lg:shadow-none",
-        PANEL_WIDTH_CLASS,
+        "fixed top-14 right-0 bottom-0 z-30 flex w-full flex-col border-l bg-popover text-sm text-popover-foreground shadow-2xl sm:max-w-md lg:w-[var(--panel-w)] lg:max-w-none lg:shadow-none",
         "animate-in duration-200 slide-in-from-right-6 fade-in-0 motion-reduce:animate-none",
       )}
     >
+      <ResizeHandle />
       <div className="flex items-start gap-2 border-b p-4">
         <div className="grid min-w-0 flex-1 gap-0.5">
           <h2 className="font-heading text-base font-medium text-foreground">{t("settings.title")}</h2>

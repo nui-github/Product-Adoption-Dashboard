@@ -104,6 +104,7 @@ export const en = {
   "settings.showPlan": "Show rest of year as plan",
   "settings.showValues": "Print values on points",
   "settings.done": "Done",
+  "settings.resize": "Resize panel (drag, or use the arrow keys; double-click to reset)",
 
   "common.undo": "Undo",
   "common.cancel": "Cancel",
@@ -336,6 +337,7 @@ export const th: Record<MessageKey, string> = {
   "settings.showPlan": "แสดงเดือนที่เหลือของปีเป็นแผน",
   "settings.showValues": "แสดงตัวเลขบนจุด",
   "settings.done": "เสร็จ",
+  "settings.resize": "ปรับความกว้างแผง (ลาก หรือใช้ปุ่มลูกศร ดับเบิลคลิกเพื่อคืนค่าเดิม)",
 
   "common.undo": "เลิกทำ",
   "common.cancel": "ยกเลิก",

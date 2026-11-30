@@ -7,6 +7,7 @@
  */
 import { create } from "zustand";
 import { newId } from "@/lib/id";
+import { PANEL_DEFAULT, clampPanel, readPanelWidth, savePanelWidth } from "@/lib/panel-size";
 import { getProduct } from "@/lib/products/registry";
 import { dashboardRepository } from "@/lib/repositories";
 import type { Dashboard, DateRange, Widget, WidgetLayout, WidgetType } from "@/lib/schema/dashboard";
@@ -21,6 +22,10 @@ interface DashboardState {
   dirty: boolean;
   /** Widget whose settings sheet is open. */
   editingWidgetId: string | null;
+  /** Width in px of the docked settings panel (user can drag it; remembered per browser). */
+  panelWidth: number;
+  /** True while the panel edge is being dragged (the page skips its padding animation then). */
+  panelResizing: boolean;
 
   open(d: Dashboard): void;
   setMode(mode: Mode): void;
@@ -33,6 +38,8 @@ interface DashboardState {
   removeWidget(id: string): Widget | null;
   restoreWidget(widget: Widget): void;
   editWidget(id: string | null): void;
+  setPanelWidth(px: number, persist?: boolean): void;
+  setPanelResizing(on: boolean): void;
   save(): Promise<void>;
   discard(): void;
 }
@@ -53,6 +60,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
     mode: "view",
     dirty: false,
     editingWidgetId: null,
+    panelWidth: typeof window === "undefined" ? PANEL_DEFAULT : readPanelWidth(),
+    panelResizing: false,
 
     open: (d) => set({ dashboard: d, saved: d, dirty: false, mode: "view", editingWidgetId: null }),
 
@@ -136,6 +145,13 @@ export const useDashboardStore = create<DashboardState>((set, get) => {
     restoreWidget: (widget) => mutate((d) => ({ ...d, widgets: [...d.widgets, widget] })),
 
     editWidget: (id) => set({ editingWidgetId: id }),
+
+    setPanelWidth: (px, persist = false) => {
+      const w = clampPanel(px);
+      set({ panelWidth: w });
+      if (persist) savePanelWidth(w);
+    },
+    setPanelResizing: (on) => set({ panelResizing: on }),
 
     save: async () => {
       const d = get().dashboard;

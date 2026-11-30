@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { widgetRegistry, widgetTypes } from "@/components/widgets/registry";
 import { exportFilename } from "@/lib/export-filename";
+import { panelCssWidth } from "@/lib/panel-size";
 import { formatRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { getProduct } from "@/lib/products/registry";
@@ -55,6 +56,8 @@ export function DashboardScreen({
   const mode = useDashboardStore((s) => s.mode);
   const dirty = useDashboardStore((s) => s.dirty);
   const panelOpen = useDashboardStore((s) => Boolean(s.editingWidgetId));
+  const panelWidth = useDashboardStore((s) => s.panelWidth);
+  const panelResizing = useDashboardStore((s) => s.panelResizing);
   const { open, setMode, update, setDateRange, addWidget, save, discard } = useDashboardStore.getState();
 
   // At >= 1024px the settings panel docks and pushes the dashboard; below that it overlays.
@@ -189,7 +192,7 @@ export function DashboardScreen({
   const name = l(dashboard.name);
 
   return (
-    <div className="min-h-svh">
+    <div className="min-h-svh" style={{ "--panel-w": panelCssWidth(panelWidth) } as React.CSSProperties}>
       {!presenting && (
         <AppHeader productId={productId}>
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
@@ -204,7 +207,12 @@ export function DashboardScreen({
 
       {/* Everything below the header. While a widget's settings are open on a wide screen it gets
           right padding the width of the docked panel, so the dashboard narrows instead of being covered. */}
-      <div className={cn("transition-[padding] duration-200 motion-reduce:transition-none", editing && panelOpen && "lg:pr-[28rem]")}>
+      <div
+        className={cn(
+          !panelResizing && "transition-[padding] duration-200 motion-reduce:transition-none",
+          editing && panelOpen && "lg:pr-[var(--panel-w)]",
+        )}
+      >
       {!presenting && (
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2 px-4 pt-4 sm:px-6">
           <DateRangeFilter value={dashboard.dateRange} onChange={setDateRange} />
