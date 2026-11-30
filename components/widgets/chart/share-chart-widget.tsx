@@ -95,7 +95,7 @@ export function ShareChartWidget({ widget, range }: { widget: Widget; range: Dat
             <span className="tabular text-xl leading-tight font-bold @[440px]:text-2xl">{fmt(total)}</span>
           </div>
         </div>
-        <ul className="grid w-full shrink-0 gap-2 @[440px]:w-1/2">
+        <ul className="grid w-full shrink-0 gap-2 @[440px]:w-auto @[440px]:min-w-0 @[440px]:flex-1">
           {items.map((it) => (
             <li key={it.id} className="flex min-w-0 items-center gap-2 text-sm">
               <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: it.color }} />
