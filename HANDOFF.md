@@ -141,9 +141,13 @@ GraphQL / CSV / Webhook เคยทำแล้วถูกถอดออก�
 
 ## 11. โลโก้และ favicon ต่อ workspace (Branding)
 
-แต่ละ workspace (= product ในตัวสลับที่ header) ตั้งโลโก้ของตัวเองได้ที่ `/p/{id}/settings/brand` (ปุ่ม "โลโก้และไอคอน" ที่หน้ารายการ dashboard หรือแท็บ "โลโก้และไอคอน" ในหน้าตั้งค่า)
+แต่ละ workspace (= product ในตัวสลับที่ header) ตั้งโลโก้ของตัวเองได้ที่ `/p/{id}/settings/brand` (ปุ่ม "แบรนด์" ที่หน้ารายการ dashboard หรือแท็บ "แบรนด์" ในหน้าตั้งค่า)
 
 - **โลโก้สำหรับโหมดสว่าง และโหมดมืด** (JPG, PNG, SVG) ถ้าตั้งอันเดียวจะใช้ทั้งสองโหมด; **favicon** (JPG, PNG, SVG, ควรเป็นสี่เหลี่ยมจัตุรัสอย่างน้อย 64 px) แสดงบนแท็บเบราว์เซอร์ขณะเปิด workspace นั้น แล้วกลับเป็นไอคอนของแอปเมื่อออกจาก workspace
+- **ฟอนต์ของ workspace** (หัวข้อ "ฟอนต์" ในหน้าเดียวกัน): ค่าเริ่มต้น IBM Plex Sans Thai (มากับระบบ ไม่เรียก Google) หรือเลือกจาก Google Fonts (รายการคัดไว้ หรือพิมพ์ชื่ออื่นแล้วระบบตรวจว่ามีจริง) ใช้กับทุกหน้าของ workspace รวมถึงกราฟและกล่องข้อความที่ตั้งเป็นฟอนต์เริ่มต้น และติดไปกับไฟล์ export
+  - **ผู้ชมโหลดฟอนต์จาก Google** (IP ถูกส่งไป Google) ถ้าองค์กรไม่ยอม ให้ self-host ฟอนต์แทน (รายละเอียด docs/DESIGN-SYSTEM.md หัวข้อ Workspace font)
+  - ฟอนต์ละตินล้วนไม่มีตัวอักษรไทย ข้อความไทยจะใช้ IBM Plex Sans Thai แทน ควรเลือกฟอนต์จากกลุ่มฟอนต์ไทยสำหรับ dashboard ภาษาไทย
+  - ชื่อฟอนต์ตรวจรูปแบบ (ตัวอักษร ตัวเลข ช่องว่าง) ก่อนใส่ใน URL/CSS ฝั่ง backend ต้องตรวจเหมือนกัน
 - ไม่ได้ตั้ง = ใช้โลโก้ที่มากับ product (`lib/products/*`) หรือชื่อ product เป็นข้อความ
 - โลโก้แสดงใน header ของหน้า product, หน้ารายการ dashboard, หน้า dashboard (รวมถึงตอนนำเสนอและ export PNG/PDF)
 - เก็บค่าที่ `lib/repositories/branding-repository.ts` (localStorage, คีย์ `aibox-adoption:branding:v1`) ส่วนรูปอยู่ใน asset store เดียวกับรูปกล่องข้อความ จึง **ไม่ตามไปเครื่องอื่น** ต้องทำ `GET/PUT /products/{id}/branding` และ `POST /assets` (docs/API-CONTRACT.md หัวข้อ Branding) แล้วตั้ง `NEXT_PUBLIC_DASHBOARD_STORE=api`

@@ -11,7 +11,8 @@ import type { ContentBlock, FontFamily, TextContent, TextStyle } from "@/lib/sch
  * Every stack lists a Thai-capable fallback.
  */
 export const FONT_STACK: Record<FontFamily, string> = {
-  brand: 'var(--font-plex), "IBM Plex Sans Thai", system-ui, sans-serif',
+  // The workspace's font (Brand settings) when it has one, otherwise IBM Plex Sans Thai.
+  brand: 'var(--app-font, var(--font-plex)), "IBM Plex Sans Thai", system-ui, sans-serif',
   sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif',
   serif: 'ui-serif, Georgia, "Noto Serif Thai", "Times New Roman", serif',
   mono: 'ui-monospace, SFMono-Regular, Menlo, "Noto Sans Thai", monospace',

@@ -29,7 +29,7 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Widget type `text` has no data source (`source` is optional; use `widgetRegistry[type].hasData` before touching it). Its content is `Widget.content` (`TextContent`, lib/schema/dashboard.ts); defaults and font lists are in `lib/text-widget.ts`.
 - Images: a block keeps only an `assetId`. Go through `processImage()` (type, size, shrink, SVG check) and `assetRepository` (lib/assets). Never store image bytes in a dashboard, and never read files straight into state.
 - **User SVG is drawn only with `<img>`.** Never inline it, never use `dangerouslySetInnerHTML` for user content, and don't loosen `isSafeSvg()` without a reason. The server must validate again (docs/API-CONTRACT.md, Assets).
-- Fonts in text boxes: the brand font (IBM Plex Sans Thai) is the default; the other families are system fonts. Don't add web fonts without checking the bundle cost.
+- Fonts: the brand font (IBM Plex Sans Thai, bundled) is the default. A workspace may choose a Google font (`branding.font`, loaded at runtime by `BrandingEffects` through `lib/branding/google-fonts.ts`, applied as `--app-font`); validate the family name with `FONT_FAMILY_PATTERN` before it goes into a URL or CSS, and don't add other web fonts without checking the bundle cost. Text-box families other than "workspace font" are system fonts.
 
 ## Performance rules
 - Viewers must not download edit-only or rarely used code. Heavy libraries (charts, grid editor,

@@ -138,7 +138,7 @@ Built-in products are code (`lib/products`). A **workspace** is a product a pers
 ## Branding (per workspace)
 
 Each workspace (product) can have its own logo for light and dark mode and its own favicon, set on `/p/{productId}/settings/brand`.
-Shape = `ProductBranding` in `lib/schema/branding.ts`: `{ productId, logoLight?, logoDark?, favicon?, updatedAt? }`. Each image field is an
+Shape = `ProductBranding` in `lib/schema/branding.ts`: `{ productId, logoLight?, logoDark?, favicon?, font?, updatedAt? }`. `font` is `{ family }`: a Google Fonts family name that must match `^[A-Za-z0-9][A-Za-z0-9 ]{1,38}[A-Za-z0-9]$` (the server must enforce the same: it ends up in a URL and a CSS value). Missing = IBM Plex Sans Thai. Each image field is an
 **asset id** (see Assets below), never image bytes. Missing fields fall back to the product's built-in logo (`lib/products`) and the app icon.
 If only one logo is set it is used for both modes.
 

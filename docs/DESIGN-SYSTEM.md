@@ -113,6 +113,23 @@ Text boxes let the user pick another family (system sans-serif, serif, monospace
 weights of IBM Plex Sans Thai) and a colour. The default is the brand font and "auto" colour, which follows the box (white on navy,
 ink on white). Keep the brand font for anything that represents the company.
 
+### Workspace font
+
+A workspace can use another font on `/p/{id}/settings/brand` ("Font"); the default stays IBM Plex Sans Thai. The setting is `branding.font.family`
+(a Google Fonts name, validated by `FONT_FAMILY_PATTERN` in `lib/schema/branding.ts`). How it works:
+- `components/app/branding-effects.tsx` reads the branding for `/p/{id}/...`, sets `--app-font` on `<html>` and loads the font's stylesheet
+  (`lib/branding/google-fonts.ts`: one `<link rel="stylesheet" crossorigin="anonymous">` per family, weights 400-700 with a plain retry for
+  single-weight fonts). Leaving the workspace removes `--app-font`, so other workspaces keep their own font.
+- `--font-sans` and `--font-heading` in globals.css are `var(--app-font, var(--font-plex)), "IBM Plex Sans Thai", system-ui, sans-serif`, so every
+  page, chart label and card title follows. Text-box blocks set to the "workspace font" (`FONT_STACK.brand`) follow too.
+- The picker offers a hand-picked list (Thai, sans, serif, mono; all verified to serve weights 400-700) plus "another Google font": a typed name is
+  accepted only after Google's stylesheet for it loads (unknown names get HTTP 400). No API key is used.
+- Latin-only fonts have no Thai glyphs, so Thai text falls back to IBM Plex Sans Thai. The list marks fonts that draw Thai letters with a "Thai" tag (the Thai sans group and the Thai serif fonts); prefer those for Thai dashboards.
+- PNG/PDF export embeds the font (the stylesheet and font files are CORS-enabled by Google), checked with Kanit.
+- **Privacy and speed:** viewers download the font from Google (fonts.googleapis.com, fonts.gstatic.com), which sends their IP address to Google. If that is not
+  acceptable, self-host the fonts (next/font/local or next/font/google at build time) instead of loading them at runtime. A font shows in IBM Plex Sans Thai for a
+  moment on first load (`display=swap`) and the saved font is read in the browser, so the first paint of a workspace page can use the default font briefly.
+
 ## Radius and spacing
 
 `--radius: 12px` (= `--aibox-radius-4`). Tiles use `rounded-xl`. Grid gap 12px.

@@ -3,13 +3,14 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useAsset } from "@/lib/assets/use-asset";
+import { cssFamily, loadGoogleFont } from "@/lib/branding/google-fonts";
 import { useBranding } from "@/lib/branding/use-branding";
 
 const CREATED = "data-aibox-favicon";
 
 /**
- * Applies the current workspace's favicon (from the URL: /p/{productId}/...) to the browser tab, and puts the
- * app's own icon back when the workspace has none or the page isn't inside a workspace. Only the tab icon
+ * Applies the current workspace's favicon and font (from the URL: /p/{productId}/...), and puts the app's own
+ * icon and font back when the workspace has none or the page isn't inside a workspace. Only the tab icon
  * is touched: the image is handed to the browser as a URL and is never inlined into the page.
  */
 export function BrandingEffects() {
@@ -18,6 +19,18 @@ export function BrandingEffects() {
   const branding = useBranding(productId);
   const favicon = useAsset(branding?.favicon ?? "");
   const custom = favicon.status === "ready" ? favicon.asset : null;
+  const fontFamily = branding?.font?.family;
+
+  // The workspace's font: --app-font on <html> (read by --font-sans in globals.css) and the Google stylesheet.
+  // Until the font file arrives the text shows in IBM Plex Sans Thai, the next font in the stack.
+  useEffect(() => {
+    if (!fontFamily) return;
+    document.documentElement.style.setProperty("--app-font", cssFamily(fontFamily));
+    void loadGoogleFont(fontFamily);
+    return () => {
+      document.documentElement.style.removeProperty("--app-font");
+    };
+  }, [fontFamily]);
 
   useEffect(() => {
     const iconLinks = () => [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')].filter((l) => !l.hasAttribute(CREATED));

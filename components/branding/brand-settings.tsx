@@ -8,10 +8,14 @@ import { AppHeader } from "@/components/app/app-header";
 import { SettingsNav } from "@/components/app/settings-nav";
 import { Section } from "@/components/connections/field";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ACCEPT, processImage } from "@/lib/assets/process-image";
 import { assetRepository } from "@/lib/assets/repository";
 import { ImageError } from "@/lib/assets/types";
 import { rememberAsset, useAsset } from "@/lib/assets/use-asset";
+import { BRAND_FONT_NAME, GOOGLE_FONTS, cssFamily, isValidFamily, loadGoogleFont, type FontGroup } from "@/lib/branding/google-fonts";
 import { useBrandingStore } from "@/lib/branding/use-branding";
 import { useI18n } from "@/lib/i18n/provider";
 import { getProduct, type Product } from "@/lib/products/registry";
@@ -118,6 +122,17 @@ export function BrandSettings({ productId }: { productId: string }) {
             {Boolean(draft.logoLight) !== Boolean(draft.logoDark) && (
               <p className="text-xs text-muted-foreground">{t("brand.onlyOne")}</p>
             )}
+          </Section>
+          <Section title={t("brand.font")}>
+            <FontPicker
+              family={draft.font?.family}
+              onChange={(family) => {
+                const next = { ...draft };
+                if (family) next.font = { family };
+                else delete next.font;
+                setDraft(next);
+              }}
+            />
           </Section>
           <Section title={t("brand.favicon")}>
             <ImageSlot
@@ -255,6 +270,128 @@ function TabPreview({ src, name }: { src: string; name: string }) {
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- user image: <img> only */}
       <img src={src} alt="" className="size-8 shrink-0 rounded object-contain" />
+    </div>
+  );
+}
+
+const DEFAULT_FONT = "__default__";
+const CUSTOM_FONT = "__custom__";
+const FONT_GROUPS: FontGroup[] = ["thai", "sans", "serif", "mono"];
+
+/**
+ * The workspace font: IBM Plex Sans Thai (bundled) or a Google font, from a hand-picked list or typed by name.
+ * A typed name is only accepted after Google's stylesheet for it loads. The preview below the picker loads the
+ * font as soon as it is chosen; the app itself changes when the setting is saved.
+ */
+function FontPicker({ family, onChange }: { family: string | undefined; onChange(family: string | undefined): void }) {
+  const { t } = useI18n();
+  const known = GOOGLE_FONTS.some((f) => f.family === family);
+  const [customMode, setCustomMode] = useState(Boolean(family) && !known);
+  const [customText, setCustomText] = useState(family && !known ? family : "");
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<"invalid" | "notFound" | null>(null);
+
+  useEffect(() => {
+    if (family) void loadGoogleFont(family);
+  }, [family]);
+
+  const items = [
+    { value: DEFAULT_FONT, label: t("brand.font.default") },
+    ...GOOGLE_FONTS.map((f) => ({ value: f.family, label: f.family })),
+    { value: CUSTOM_FONT, label: t("brand.font.custom") },
+  ];
+  const selected = customMode ? CUSTOM_FONT : (family ?? DEFAULT_FONT);
+
+  const applyCustom = async () => {
+    const name = customText.trim().replace(/ +/g, " ");
+    if (!isValidFamily(name)) return setError("invalid");
+    setError(null);
+    setChecking(true);
+    const ok = await loadGoogleFont(name);
+    setChecking(false);
+    if (ok) onChange(name);
+    else setError("notFound");
+  };
+
+  const previewFamily = `${family ? `${cssFamily(family)}, ` : ""}${cssFamily(BRAND_FONT_NAME)}, system-ui, sans-serif`;
+
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor="brand-font">{t("brand.font.family")}</Label>
+        <Select
+          items={items}
+          value={selected}
+          onValueChange={(v) => {
+            if (!v) return;
+            setError(null);
+            if (v === CUSTOM_FONT) return setCustomMode(true);
+            setCustomMode(false);
+            onChange(v === DEFAULT_FONT ? undefined : v);
+          }}
+        >
+          <SelectTrigger id="brand-font" className="w-full min-w-0 sm:max-w-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false} className="max-h-80">
+            <SelectItem value={DEFAULT_FONT}>{t("brand.font.default")}</SelectItem>
+            {FONT_GROUPS.map((g) => (
+              <SelectGroup key={g}>
+                <SelectLabel>{t(`brand.font.${g}`)}</SelectLabel>
+                {GOOGLE_FONTS.filter((f) => f.group === g).map((f) => (
+                  <SelectItem key={f.family} value={f.family}>
+                    {f.family}
+                    {f.thai && <span className="text-xs text-muted-foreground">· {t("brand.font.thaiTag")}</span>}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+            <SelectItem value={CUSTOM_FONT}>{t("brand.font.custom")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {customMode && (
+        <div className="grid gap-1.5">
+          <Label htmlFor="brand-font-custom">{t("brand.font.customLabel")}</Label>
+          <div className="flex flex-wrap items-start gap-2">
+            <Input
+              id="brand-font-custom"
+              className="min-w-0 flex-1 basis-48 sm:max-w-xs"
+              value={customText}
+              maxLength={40}
+              placeholder="Sriracha"
+              aria-invalid={error !== null}
+              onChange={(e) => {
+                setCustomText(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && void applyCustom()}
+            />
+            <Button type="button" variant="outline" disabled={checking || !customText.trim()} onClick={() => void applyCustom()}>
+              {checking && <Loader2 className="animate-spin" />} {checking ? t("brand.font.checking") : t("brand.font.use")}
+            </Button>
+          </div>
+          {error ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t(error === "invalid" ? "brand.font.invalid" : "brand.font.notFound")}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">{t("brand.font.customHint")}</p>
+          )}
+        </div>
+      )}
+
+      <div className="grid min-w-0 gap-1 rounded-lg border bg-muted/40 p-4" style={{ fontFamily: previewFamily }}>
+        <p className="truncate text-2xl font-semibold">{t("brand.font.sampleHead")}</p>
+        <p className="truncate text-base font-medium">{t("brand.font.sampleThai")}</p>
+        <p className="text-sm text-muted-foreground">{t("brand.font.sampleBody")}</p>
+      </div>
+      <ul className="grid list-disc gap-1 pl-4 text-xs text-muted-foreground">
+        <li>{t("brand.font.hintScope")}</li>
+        <li>{t("brand.font.hintGoogle")}</li>
+        <li>{t("brand.font.hintThai")}</li>
+      </ul>
     </div>
   );
 }
