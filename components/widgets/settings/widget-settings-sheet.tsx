@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { PANEL_DEFAULT, PANEL_MIN, maxPanelFor } from "@/lib/panel-size";
-import { Plus, X } from "lucide-react";
+import { ChartSpline, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,12 +25,16 @@ import { defaultTextContent } from "@/lib/text-widget";
 import type { Aggregation, Comparison, DataSource, NumberFormat, Widget, WidgetType } from "@/lib/schema/dashboard";
 import { useDashboardStore } from "@/lib/store/dashboard-store";
 import { cn } from "@/lib/utils";
-import { widgetRegistry, widgetTypes } from "../registry";
+import { widgetRegistry, widgetTypes, type WidgetCategory } from "../registry";
 import { TextSettings } from "../text/text-settings";
 import { FieldRow, WRAP_ITEM } from "./field-row";
 import { VariantPicker } from "./variant-picker";
 
 const MAX_SERIES = 4;
+const CATEGORIES: WidgetCategory[] = ["kpi", "chart", "text"];
+/** The type a category starts as when it is picked in "Display as". */
+const CATEGORY_DEFAULT: Record<WidgetCategory, WidgetType> = { kpi: "kpi", chart: "line", text: "text" };
+const CHART_TYPES = widgetTypes.filter((t) => widgetRegistry[t].category === "chart");
 const AGGREGATIONS: Aggregation[] = ["sum", "latest", "avg"];
 const FORMATS: NumberFormat[] = ["compact", "full", "million", "percent"];
 
@@ -218,24 +222,50 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
   return (
     <div className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-5 scroll-hover overflow-y-auto p-4">
       <Field label={t("settings.type")}>
-        {/* 2 x 2: four labelled choices don't fit on one row of a narrow panel */}
+        {/* Number, chart or text box. The columns wrap by the room there is, so 300px and 720px both work. */}
         <ToggleGroup
           variant="outline"
           spacing={2}
-          value={[widget.type]}
-          onValueChange={(v) => v[0] && setType(v[0] as WidgetType)}
-          className="grid w-full auto-rows-fr grid-cols-2"
+          value={[widgetRegistry[widget.type].category]}
+          onValueChange={(v) => {
+            const next = v[0] as WidgetCategory | undefined;
+            // Picking the category you are already in keeps the current type (a donut stays a donut).
+            if (next && next !== widgetRegistry[widget.type].category) setType(CATEGORY_DEFAULT[next]);
+          }}
+          className="grid w-full auto-rows-fr grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))]"
         >
-          {widgetTypes.map((type) => {
-            const Icon = widgetRegistry[type].icon;
+          {CATEGORIES.map((c) => {
+            const Icon = c === "chart" ? ChartSpline : widgetRegistry[CATEGORY_DEFAULT[c]].icon;
+            const label = c === "chart" ? t("settings.kind.chart") : t(widgetRegistry[CATEGORY_DEFAULT[c]].label);
             return (
-              <ToggleGroupItem key={type} value={type} className={cn(WRAP_ITEM, "justify-start gap-1.5 text-left")}>
-                <Icon /> <span>{t(widgetRegistry[type].label)}</span>
+              <ToggleGroupItem key={c} value={c} className={cn(WRAP_ITEM, "justify-start gap-1.5 text-left")}>
+                <Icon /> <span>{label}</span>
               </ToggleGroupItem>
             );
           })}
         </ToggleGroup>
       </Field>
+
+      {widgetRegistry[widget.type].category === "chart" && (
+        <Field label={t("settings.chartStyle")}>
+          <ToggleGroup
+            variant="outline"
+            spacing={2}
+            value={[widget.type]}
+            onValueChange={(v) => v[0] && setType(v[0] as WidgetType)}
+            className="grid w-full auto-rows-fr grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]"
+          >
+            {CHART_TYPES.map((type) => {
+              const Icon = widgetRegistry[type].icon;
+              return (
+                <ToggleGroupItem key={type} value={type} className={cn(WRAP_ITEM, "justify-start gap-1.5 text-left")}>
+                  <Icon /> <span>{t(widgetRegistry[type].label)}</span>
+                </ToggleGroupItem>
+              );
+            })}
+          </ToggleGroup>
+        </Field>
+      )}
 
       <FieldRow min={10}>
         <Field label={t("settings.titleTh")} htmlFor="w-title-th">

@@ -30,6 +30,8 @@ Example: a gauge (`gauge`). The existing types are good models: `line`, `area` a
    ```ts
    gauge: {
      label: "widget.gauge",
+     category: "chart",   // "kpi" | "chart" | "text": the settings sheet's "Display as" offers number, chart and text box,
+                          // and a chart then shows a "Chart style" picker with every type whose category is "chart"
      icon: Gauge,
      Component: GaugeWidget,
      minSize: { w: 3, h: 4 },

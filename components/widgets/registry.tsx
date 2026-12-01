@@ -35,8 +35,12 @@ const ShareChartWidget = dynamic(() => import("./chart/share-chart-widget").then
   loading: () => <div className="mx-4 mb-4 h-[calc(100%-1rem)] animate-pulse rounded-lg bg-muted" aria-busy />,
 });
 
+/** How the settings sheet groups types: "Display as" offers number, chart and text box; a chart then has a style. */
+export type WidgetCategory = "kpi" | "chart" | "text";
+
 export interface WidgetDefinition {
   label: MessageKey;
+  category: WidgetCategory;
   icon: LucideIcon;
   Component: React.ComponentType<{ widget: Widget; range: DateRange }>;
   /** Grid units (12 columns). */
@@ -64,6 +68,7 @@ export interface WidgetDefinition {
 export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   kpi: {
     label: "widget.kpi",
+    category: "kpi",
     icon: Hash,
     Component: KpiWidget,
     minSize: { w: 2, h: 3 },
@@ -74,6 +79,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   },
   line: {
     label: "widget.line",
+    category: "chart",
     icon: LineIcon,
     Component: TrendChartWidget,
     minSize: { w: 3, h: 4 },
@@ -84,6 +90,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   },
   area: {
     label: "widget.area",
+    category: "chart",
     icon: AreaIcon,
     Component: TrendChartWidget,
     minSize: { w: 3, h: 4 },
@@ -94,6 +101,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   },
   bar: {
     label: "widget.bar",
+    category: "chart",
     icon: BarIcon,
     Component: TrendChartWidget, // same data, plan shading and tooltips as the line and area charts
     minSize: { w: 3, h: 4 },
@@ -104,6 +112,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   },
   hbar: {
     label: "widget.hbar",
+    category: "chart",
     icon: HBarIcon,
     Component: ShareChartWidget,
     minSize: { w: 3, h: 3 },
@@ -114,6 +123,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   },
   donut: {
     label: "widget.donut",
+    category: "chart",
     icon: DonutIcon,
     Component: ShareChartWidget,
     minSize: { w: 3, h: 4 },
@@ -124,6 +134,7 @@ export const widgetRegistry: Record<WidgetType, WidgetDefinition> = {
   },
   text: {
     label: "widget.text",
+    category: "text",
     icon: TextIcon,
     Component: TextWidget,
     minSize: { w: 2, h: 2 },
