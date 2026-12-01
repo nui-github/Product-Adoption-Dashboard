@@ -12,15 +12,16 @@ import {
   Loader2,
   Plus,
   Trash2,
+  TriangleAlert,
   Type as TypeIcon,
   Upload,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ACCEPT, processImage } from "@/lib/assets/process-image";
@@ -28,6 +29,7 @@ import { assetRepository } from "@/lib/assets/repository";
 import { ImageError } from "@/lib/assets/types";
 import { rememberAsset, useAsset } from "@/lib/assets/use-asset";
 import { newId } from "@/lib/id";
+import { THEMES, isThemeId } from "@/lib/theme/themes";
 import { useI18n } from "@/lib/i18n/provider";
 import { FONT_FAMILIES, type ContentBlock, type FontFamily, type TextAlign, type TextContent, type TextStyle, type Widget } from "@/lib/schema/dashboard";
 import {
@@ -39,7 +41,10 @@ import {
   clamp,
   colorKind,
   defaultTextContent,
-  lighten,
+  adaptTo,
+  contrastOn,
+  MIN_READABLE,
+  type ThemeFamily,
   newImageBlock,
   newTextBlock,
   textColorProps,
@@ -88,7 +93,11 @@ function NumberField({
   );
 }
 
-/** Text colour: follow the box, a named colour that adapts to every theme, or a fixed colour (optionally with its own colour for dark themes). */
+/**
+ * Text colour: follow the box, a named colour that adapts to every theme, or a fixed colour. A fixed colour is a pair: one for
+ * light themes and one for dark themes. Picking one fills the other so it stays readable (white on dark becomes dark grey on
+ * light); either can then be changed by hand.
+ */
 function ColorPicker({
   id,
   color,
@@ -101,10 +110,25 @@ function ColorPicker({
   onChange(patch: { color: string; colorDark?: string }): void;
 }) {
   const { t } = useI18n();
+  const { resolvedTheme } = useTheme();
+  const current: ThemeFamily = isThemeId(resolvedTheme) && THEMES[resolvedTheme].mode === "dark" ? "dark" : "light";
   const kind = colorKind(color);
-  const dark = colorDark && HEX_COLOR.test(colorDark) ? colorDark : undefined;
+  // Older boxes have one fixed colour and no dark one: it was used on every theme.
+  const light = kind === "hex" ? color.toUpperCase() : undefined;
+  const dark = kind === "hex" ? (colorDark && HEX_COLOR.test(colorDark) ? colorDark.toUpperCase() : light) : undefined;
   const ring = "ring-2 ring-primary ring-offset-2 ring-offset-background";
   const base = "flex size-8 items-center justify-center rounded-full border text-[10px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+  /** The user picked `hex` for `family`. The other family keeps its colour if it still reads well, else it is derived. */
+  const pick = (family: ThemeFamily, hex: string, fromRainbow: boolean) => {
+    const v = hex.toUpperCase();
+    const other = family === "light" ? dark : light;
+    const keep = fromRainbow && other && contrastOn(other, family === "light" ? "dark" : "light") >= MIN_READABLE;
+    const derived = keep ? other! : adaptTo(v, family === "light" ? "dark" : "light");
+    onChange(family === "light" ? { color: v, colorDark: derived } : { color: derived, colorDark: v });
+  };
+  const rows: { family: ThemeFamily; value: string }[] = light && dark ? [{ family: "light", value: light }, { family: "dark", value: dark }] : [];
+
   return (
     <div className="grid gap-3">
       <div role="radiogroup" aria-label={t("text.color")} className="flex flex-wrap items-center gap-2">
@@ -144,44 +168,51 @@ function ColorPicker({
           <input
             type="color"
             id={id}
-            value={kind === "hex" ? color : "#010136"}
-            onChange={(e) => onChange({ color: e.target.value.toUpperCase(), colorDark: dark })}
+            value={(current === "dark" ? dark : light) ?? "#010136"}
+            onChange={(e) => pick(current, e.target.value, true)}
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
         </label>
       </div>
       <p className="text-xs text-muted-foreground">
-        {kind === "auto" ? t("text.color.auto") : kind === "token" ? t(`text.color.${color as (typeof COLOR_TOKENS)[number]}`) : color.toUpperCase()}
+        {kind === "auto" ? t("text.color.auto") : kind === "token" ? t(`text.color.${color as (typeof COLOR_TOKENS)[number]}`) : t("text.color.custom")}
         {" · "}
         {kind === "hex" ? t("text.color.fixedHint") : t("text.color.adaptiveHint")}
       </p>
 
-      {kind === "hex" && (
+      {rows.length > 0 && (
         <div className="grid gap-2 rounded-lg border p-3">
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor={`${id}-dark-on`} className="min-w-0">
-              {t("text.color.darkOn")}
-            </Label>
-            <Switch
-              id={`${id}-dark-on`}
-              checked={Boolean(dark)}
-              onCheckedChange={(on) => onChange({ color, colorDark: on ? lighten(color) : undefined })}
-            />
-          </div>
-          {dark && (
-            <div className="flex items-center gap-2">
-              <label className="relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-full border focus-within:ring-3 focus-within:ring-ring/50" style={{ background: dark }}>
-                <span className="sr-only">{t("text.color.darkOn")}</span>
-                <input
-                  type="color"
-                  value={dark}
-                  onChange={(e) => onChange({ color, colorDark: e.target.value.toUpperCase() })}
-                  className="absolute inset-0 size-full cursor-pointer opacity-0"
-                />
-              </label>
-              <span className="text-xs text-muted-foreground tabular">{dark.toUpperCase()}</span>
-            </div>
-          )}
+          {rows.map(({ family, value }) => {
+            const weak = contrastOn(value, family) < MIN_READABLE;
+            const label = t(family === "light" ? "text.color.onLight" : "text.color.onDark");
+            return (
+              <div key={family} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <label
+                  className="relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-full border focus-within:ring-3 focus-within:ring-ring/50"
+                  style={{ background: value }}
+                >
+                  <span className="sr-only">{label}</span>
+                  <input
+                    type="color"
+                    id={`${id}-${family}`}
+                    value={value}
+                    onChange={(e) => pick(family, e.target.value, false)}
+                    className="absolute inset-0 size-full cursor-pointer opacity-0"
+                  />
+                </label>
+                <span className="min-w-0 flex-1 text-sm">{label}</span>
+                <span className="tabular text-xs text-muted-foreground">{value}</span>
+                {weak && (
+                  <span className="flex basis-full items-center gap-1 text-xs text-destructive">
+                    <TriangleAlert className="size-3.5 shrink-0" aria-hidden /> {t("text.color.weak")}
+                    <button type="button" className="underline underline-offset-2" onClick={() => pick(family === "light" ? "dark" : "light", family === "light" ? dark! : light!, false)}>
+                      {t("text.color.fix")}
+                    </button>
+                  </span>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

@@ -116,8 +116,10 @@ ink on white).
 Text-box colours must survive a theme change, so a block's colour is one of three kinds (`colorKind` in `lib/text-widget.ts`):
 **auto** (follows the box), a **named colour** (`primary`, `success`, `warning`, `danger`, `muted`: `--primary`, `--text-success|warning|danger`
 and `--muted-foreground` in globals.css, with a shade per theme family, all >= 4.5:1 on that theme's card), or a **fixed hex**. A fixed hex
-does not adapt (red `#D92D20` is only 4.0:1 on the dark card), so it can carry `colorDark`, the colour for dark themes (dark, neon, glass dark),
-applied with Tailwind's `dark:` variant through two CSS variables (`textColorProps`). Render and preview both use `textColorProps`. When you add a
+does not adapt, so it is a pair: `color` for light themes and `colorDark` for dark themes (dark, neon, glass dark), applied with Tailwind's
+`dark:` variant through two CSS variables (`textColorProps`). The picker edits the colour of the theme type you are looking at and fills the
+other with `adaptTo()` (same hue, mixed toward black or white until 7:1 on that card) unless the other one already reads at 3:1
+(`MIN_READABLE`); a row under 3:1 shows a warning and a "fix from the other" button. Older boxes with no `colorDark` use `color` everywhere. Render and preview both use `textColorProps`. When you add a
 theme, give it values for the `--text-*` variables. Named colours are meant for the default (plain/clear) box; on a navy tile use "auto". Keep the brand font for anything that represents the company.
 
 ### Workspace font

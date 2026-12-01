@@ -27,7 +27,7 @@ export const SIZE_MAX = 160;
 /**
  * Named text colours. Each draws in a shade that suits the current theme (CSS variables in app/globals.css), so a text
  * box set to "danger" stays readable when the theme changes. A fixed hex colour can't do that: it stays the same on every
- * theme, so give it a `colorDark` for dark themes.
+ * theme, so a fixed colour carries one colour per theme family: `color` for light themes and `colorDark` for dark ones.
  */
 export const COLOR_TOKENS = ["primary", "success", "warning", "danger", "muted"] as const;
 export type ColorToken = (typeof COLOR_TOKENS)[number];
@@ -68,12 +68,47 @@ export function textColorProps(style: Pick<TextStyle, "color" | "colorDark">): {
   }
 }
 
-/** A lighter version of a colour, as the starting point for its dark-theme colour. */
-export function lighten(hex: string, amount = 0.55): string {
+/** The card colour a text box sits on, per theme family (see --card in app/globals.css). */
+const SURFACE = { light: "#ffffff", dark: "#0c0f3a" } as const;
+export type ThemeFamily = keyof typeof SURFACE;
+
+const rgb = (hex: string): [number, number, number] => {
   const n = parseInt(hex.slice(1), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * amount);
-  const out = (mix((n >> 16) & 255) << 16) | (mix((n >> 8) & 255) << 8) | mix(n & 255);
-  return `#${out.toString(16).padStart(6, "0").toUpperCase()}`;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** WCAG contrast ratio of a colour on a theme family's card (1 to 21). */
+export function contrastOn(hex: string, family: ThemeFamily): number {
+  const a = luminance(hex) + 0.05;
+  const b = luminance(SURFACE[family]) + 0.05;
+  return Math.max(a, b) / Math.min(a, b);
+}
+/** Below this a text box colour is hard to read on that theme family (WCAG large text). */
+export const MIN_READABLE = 3;
+
+const toHex = (c: [number, number, number]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+
+/**
+ * The same colour made readable on a theme family: mixed toward black (light themes) or white (dark themes) until it reaches
+ * 7:1, keeping its hue. Used to fill the other theme's colour when the user picks one, so white on a dark theme becomes a dark
+ * grey on the light one. A colour that already reads well on that family is returned as it is.
+ */
+export function adaptTo(hex: string, family: ThemeFamily, target = 7): string {
+  if (contrastOn(hex, family) >= target) return hex.toUpperCase();
+  const toward = family === "light" ? 0 : 255;
+  const [r, g, b] = rgb(hex);
+  for (let step = 1; step <= 20; step++) {
+    const t = step / 20;
+    const mixed = toHex([r + (toward - r) * t, g + (toward - g) * t, b + (toward - b) * t]);
+    if (contrastOn(mixed, family) >= target) return mixed;
+  }
+  return toHex([toward, toward, toward]);
 }
 
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));

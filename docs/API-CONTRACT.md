@@ -100,7 +100,7 @@ Body shape = `Dashboard` in `lib/schema/dashboard.ts`. Example:
 Widget types: `kpi`, `line`, `area`, `bar` (columns per month), `hbar` (horizontal bars comparing metrics) and `donut` (each metric's share of the total) are data widgets (they have `source`); `text` is a text box (has `content`, no `source`).
 `line`, `area` and `bar` plot one series per metric over the months; `kpi`, `hbar` and `donut` reduce the date range to one number per metric with `source.aggregation` (`sum` | `latest` | `avg`). Charts take at most 4 metrics. `display.stacked` (bar only) stacks the columns; `display.smooth` (line, area) draws curves.
 A text box's `content` is `{ direction, align, justify, gap, padding, blocks[] }`; each block is a text item (text + font, size,
-weight, colour, alignment; colour is `"auto"`, a name (`primary` | `success` | `warning` | `danger` | `muted`) or `"#rrggbb"`, and a `"#rrggbb"` may have `colorDark` for dark themes) or an image item (`assetId`, `alt`, `fit`, `width`, `align`). The exact shape is `Widget` /
+weight, colour, alignment; colour is `"auto"`, a name (`primary` | `success` | `warning` | `danger` | `muted`) or `"#rrggbb"`, and a `"#rrggbb"` is the light-theme colour, with `colorDark` the dark-theme one; without `colorDark` it is used on every theme) or an image item (`assetId`, `alt`, `fit`, `width`, `align`). The exact shape is `Widget` /
 `TextContent` / `ContentBlock` in `lib/schema/dashboard.ts`. Images are referenced by `assetId` only, never embedded.
 
 Store the widget list as opaque JSON if you like; the frontend validates it with zod on read.
