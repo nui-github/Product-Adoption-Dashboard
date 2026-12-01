@@ -164,3 +164,21 @@ GraphQL / CSV / Webhook เคยทำแล้วถูกถอดออก�
 - เก็บที่ `lib/repositories/workspace-repository.ts` (localStorage คีย์ `aibox-adoption:workspaces:v1`) จึง **ไม่ตามไปเครื่องอื่น** ทำ `GET /workspaces`, `PUT/DELETE /workspaces/{id}` แล้วตั้ง `NEXT_PUBLIC_DASHBOARD_STORE=api` (docs/API-CONTRACT.md หัวข้อ Workspaces) และให้เฉพาะผู้จัดการที่มีสิทธิ์สร้าง/แก้/ลบ
 - URL ของ workspace ที่สร้างในเบราว์เซอร์อื่นจะขึ้น "ไม่พบ workspace" จนกว่าจะมี backend
 - ในโค้ด: ใช้ `getProduct`/`getMetric` (ไม่ reactive) หรือ `useProducts()` (`lib/products/use-products.ts`, reactive) อย่าอ่าน `lib/workspaces/store` ตรง ๆ; ทุกหน้า workspace ห่อด้วย `WorkspaceGate` (รอโหลด workspace ที่สร้างในแอป); product ที่มากับแอปยัง render ทันทีบน server
+
+## 13. หน้า Login (SSO อย่างเดียว) และลืมรหัสผ่าน
+
+ก่อนเข้าหน้าแรก ผู้ใช้ที่ยังไม่ login จะถูกพาไป `/login` (จำหน้าที่จะไปไว้ใน `?next=` แล้วพากลับหลัง login)
+- **ทางเข้าเดียวคือ "เข้าสู่ระบบด้วย Microsoft"** (SSO ของบริษัท) แอปนี้ **ไม่มีรหัสผ่านของตัวเอง** ไม่มีฟอร์มกรอกอีเมล/รหัสผ่าน
+- ลิงก์ "ลืมรหัสผ่านบัญชี Microsoft?" ไปที่ `/forgot-password` เป็นหน้าแนะนำ: ตั้งรหัสผ่านใหม่ที่หน้าของ Microsoft (`passwordreset.microsoftonline.com`) แล้วกลับมา login หรือติดต่อผู้ดูแลไอที (รหัสผ่านนั้น Microsoft เป็นผู้ดูแล ไม่มีอีเมลรีเซ็ตจากแอปนี้)
+- ถ้า backend ปฏิเสธ จะส่งกลับ `/login?error=denied` (บัญชีนี้ไม่ได้รับสิทธิ์) หรือ `?error=failed` (ยกเลิก/หมดอายุ) หน้า login แสดงข้อความตามรหัส
+- ใน header มีเมนูผู้ใช้ (ตัวอักษรแรกของชื่อ) แสดงชื่อ อีเมล และปุ่ม "ออกจากระบบ"
+
+**ตอนนี้เป็นการจำลอง** (`NEXT_PUBLIC_AUTH_PROVIDER` ไม่ตั้ง = `mock`): ปุ่ม Microsoft เปิดหน้าต่างเลือกบัญชีตัวอย่าง (ไม่ติดต่อ Microsoft) "session" คือ cookie `aibox_session` ที่เบราว์เซอร์เขียนเอง ใครก็ปลอมได้ **จึงไม่ได้ป้องกันอะไร** หน้า login มีข้อความแจ้งโหมดสาธิตอยู่ อย่าเอาไปแสดงเป็นระบบความปลอดภัยจริง
+
+สิ่งที่ dev ต้องทำ (สัญญาอยู่ใน docs/API-CONTRACT.md หัวข้อ Auth):
+1. Entra app (ใช้ตัวเดียวกับการเชื่อม Excel ได้, single tenant, scope `openid profile email`) ทำ `/auth/microsoft/login` กับ `/auth/microsoft/callback` ตรวจ `state`, `nonce` และ tenant แล้วตั้ง cookie `aibox_session` แบบ `HttpOnly; Secure; SameSite=Lax`
+2. `GET /auth/session`, `POST /auth/logout`, แล้วตั้ง `NEXT_PUBLIC_AUTH_PROVIDER=api`
+3. **ทุก `/api` route ต้องตรวจ session เอง** (middleware แค่ดูว่ามี cookie เพื่อ redirect)
+4. ตัดสินใจว่าใครเข้าได้ (ทุกคนใน tenant หรือเฉพาะกลุ่ม ถ้าไม่ผ่านให้ `error=denied`) และบันทึก audit log การเข้า/ออกจากระบบ
+
+ในโค้ด: `lib/auth/` (`authProvider`, `useSession`, `safeNext`), `middleware.ts`, `components/auth/*`, หน้า `app/login`, `app/forgot-password` ปุ่ม Microsoft ใช้ไอคอน lucide และชื่อเป็นข้อความ (Simple Icons ไม่มีโลโก้ Microsoft และห้ามวาดเลียนแบบ)

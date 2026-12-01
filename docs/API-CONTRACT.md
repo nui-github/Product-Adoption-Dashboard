@@ -169,3 +169,29 @@ and shrinks big photos to 1600 px, but **the server must validate again** (these
   maintained library. Serve SVG only as an image (`Content-Type: image/svg+xml`, plus `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`
   and `X-Content-Type-Options: nosniff`), never inline in a page;
 - only authorised users upload; delete assets nobody references any more (the frontend never deletes them).
+
+## Auth (sign-in to the dashboard)
+
+The first screen is `/login`: one button, **Sign in with Microsoft** (company SSO, Entra ID). There is no password in this app. The
+"Forgot password?" link opens `/forgot-password`, which only tells people to reset the password on Microsoft's page
+(`https://passwordreset.microsoftonline.com/`) and come back. Code: `lib/auth/` (`authProvider`), `components/auth/`, `middleware.ts`.
+
+In this build sign-in is **simulated** (`NEXT_PUBLIC_AUTH_PROVIDER` unset or `mock`): the button opens a demo account picker, nothing contacts
+Microsoft, and the "session" is a cookie the browser writes, so it protects nothing and anyone can forge it. The login page says so.
+Set `NEXT_PUBLIC_AUTH_PROVIDER=api` to use these endpoints (`lib/auth/index.ts`, `apiProvider`):
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `GET` | `/auth/session` | – | `{ "name", "email" }`, or 401 when signed out |
+| `GET` | `/auth/microsoft/login?next=/path` | – | 302 to Microsoft (authorization code + PKCE, `state`, `nonce`) |
+| `GET` | `/auth/microsoft/callback` | (from Microsoft) | checks `state`/`nonce` and that the token's tenant (`tid`) is the company's, sets the session cookie and 302 to `next`. On a problem 302 to `/login?error=denied` (account not allowed) or `/login?error=failed` (cancelled, expired, bad state) |
+| `POST` | `/auth/logout` | – | 204 and the cookie cleared |
+
+Rules for the server:
+- **The session cookie** is named `aibox_session` (`SESSION_COOKIE` in `lib/auth/constants.ts`), `HttpOnly; Secure; SameSite=Lax; Path=/`, signed or
+  an opaque id. The middleware only checks that it exists (to redirect before a page renders). **Every `/api` route must verify the session itself** and answer 401;
+  the middleware is not protection. Re-check `next` on the server: only a path on this site (the same rule as `safeNext`), never a full URL.
+- **Microsoft**: the same Entra app as the Excel connection can be used (docs/DATA-CONNECTIONS.md); sign-in needs only `openid profile email`.
+  Single tenant. Map the user by the `oid`/email claim; decide who may sign in (everyone in the tenant, or one group: otherwise `error=denied`) and record it.
+- Log every sign-in and sign-out. Show errors by code (`AuthErrorCode`), never by server text.
+- If password sign-in is ever added, it needs its own design (slow hashes, rate limits, a reset email and a `/reset-password` page); none of that exists.

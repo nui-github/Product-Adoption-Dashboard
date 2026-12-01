@@ -7,6 +7,7 @@ import { ChartNoAxesCombined, Languages, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NewWorkspaceDialog } from "@/components/workspaces/new-workspace-dialog";
+import { UserMenu } from "@/components/auth/user-menu";
 import { ThemeMenu } from "./theme-menu";
 import { useI18n } from "@/lib/i18n/provider";
 import { useProducts } from "@/lib/products/use-products";
@@ -70,6 +71,7 @@ export function AppHeader({ productId, children }: { productId: string; children
           <Languages /> <span className="hidden sm:inline">{t("toolbar.language")}</span>
         </Button>
         <ThemeMenu />
+        <UserMenu />
       </div>
     </header>
   );

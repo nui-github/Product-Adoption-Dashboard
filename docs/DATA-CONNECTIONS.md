@@ -88,7 +88,7 @@ return Response.json({ points: extractSeries(await res.json(), cfg.mapping).poin
 2. Register the Entra app; implement sign-in/callback; encrypted token store; refresh; disconnect.
 3. Route handlers for series/KPI using `buildExcelRequests` / `buildRequest` and the extractors; allowlist for REST.
 4. Replace the simulated dialog (`microsoft-sign-in-dialog.tsx`) with the redirect; replace the simulated "Check file" and "Test connection" with server calls that return status, file name, header cells and first rows (never tokens).
-5. Company SSO for the whole dashboard; roles for who may change a source; audit log.
+5. Company SSO for the whole dashboard: the login page and the session already exist in the UI (simulated); build the server side from docs/API-CONTRACT.md, "Auth" (the same Entra app can serve both, add the sign-in redirect URI). Roles for who may change a source; audit log.
 6. Tests for `execute.ts`: parsing, headers, Graph URLs.
 
 ## Not decided

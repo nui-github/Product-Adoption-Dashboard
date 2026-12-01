@@ -25,6 +25,11 @@ Read `HANDOFF.md` and `docs/ARCHITECTURE.md` before larger changes.
 - Dashboards use mock data in this build even when a connection is saved. Don't present the simulated "Test connection" as a real test, and don't wire fetches into components: add them in `lib/data` / route handlers.
 - Build requests and read answers with `lib/connections/execute.ts` (pure); don't duplicate that logic.
 
+## Sign-in rules
+- The app is **SSO only** (the company's Microsoft account). No password field, no password reset email. Signed-out visitors see only `/login` and `/forgot-password` (`PUBLIC_PATHS`, `middleware.ts`); everything else redirects to `/login?next=…`. UI talks to `authProvider` (`lib/auth`), never `fetch` (mock by default, `NEXT_PUBLIC_AUTH_PROVIDER=api` for the backend; contract: docs/API-CONTRACT.md, "Auth").
+- **The mock sign-in is a simulation: the cookie is written by the browser and the demo account gets in.** Keep the login page's demo notice and never call it security.
+- The `next` parameter goes through `safeNext()` (same-site paths only). Microsoft sign-in is Entra ID SSO: don't copy Microsoft's logo or look (Simple Icons has no Microsoft logo; use the lucide icon and the name as text).
+
 ## Text box and images
 - Widget type `text` has no data source (`source` is optional; use `widgetRegistry[type].hasData` before touching it). Its content is `Widget.content` (`TextContent`, lib/schema/dashboard.ts); defaults and font lists are in `lib/text-widget.ts`.
 - Images: a block keeps only an `assetId`. Go through `processImage()` (type, size, shrink, SVG check) and `assetRepository` (lib/assets). Never store image bytes in a dashboard, and never read files straight into state.
