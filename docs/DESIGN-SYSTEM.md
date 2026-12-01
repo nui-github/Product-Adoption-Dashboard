@@ -111,7 +111,14 @@ everything. KPI numbers: bold, tabular figures, tight tracking, size from the ti
 
 Text boxes let the user pick another family (system sans-serif, serif, monospace), size 10-160px, weight 400-700 (the loaded
 weights of IBM Plex Sans Thai) and a colour. The default is the brand font and "auto" colour, which follows the box (white on navy,
-ink on white). Keep the brand font for anything that represents the company.
+ink on white).
+
+Text-box colours must survive a theme change, so a block's colour is one of three kinds (`colorKind` in `lib/text-widget.ts`):
+**auto** (follows the box), a **named colour** (`primary`, `success`, `warning`, `danger`, `muted`: `--primary`, `--text-success|warning|danger`
+and `--muted-foreground` in globals.css, with a shade per theme family, all >= 4.5:1 on that theme's card), or a **fixed hex**. A fixed hex
+does not adapt (red `#D92D20` is only 4.0:1 on the dark card), so it can carry `colorDark`, the colour for dark themes (dark, neon, glass dark),
+applied with Tailwind's `dark:` variant through two CSS variables (`textColorProps`). Render and preview both use `textColorProps`. When you add a
+theme, give it values for the `--text-*` variables. Named colours are meant for the default (plain/clear) box; on a navy tile use "auto". Keep the brand font for anything that represents the company.
 
 ### Workspace font
 

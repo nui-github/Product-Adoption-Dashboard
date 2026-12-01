@@ -24,13 +24,57 @@ export const WEIGHTS = [400, 500, 600, 700] as const;
 export const SIZE_MIN = 10;
 export const SIZE_MAX = 160;
 
-/** Brand colours offered as swatches ("auto" first). A custom hex is also allowed. */
-export const COLOR_SWATCHES = ["auto", "#010136", "#1F5DF9", "#16EA9E", "#666666", "#FFFFFF"] as const;
+/**
+ * Named text colours. Each draws in a shade that suits the current theme (CSS variables in app/globals.css), so a text
+ * box set to "danger" stays readable when the theme changes. A fixed hex colour can't do that: it stays the same on every
+ * theme, so give it a `colorDark` for dark themes.
+ */
+export const COLOR_TOKENS = ["primary", "success", "warning", "danger", "muted"] as const;
+export type ColorToken = (typeof COLOR_TOKENS)[number];
+export const isColorToken = (v: string): v is ColorToken => (COLOR_TOKENS as readonly string[]).includes(v);
+
+const TOKEN_VAR: Record<ColorToken, string> = {
+  primary: "var(--primary)",
+  success: "var(--text-success)",
+  warning: "var(--text-warning)",
+  danger: "var(--text-danger)",
+  muted: "var(--muted-foreground)",
+};
 
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
-/** CSS colour for a stored colour value. */
-export const colorCss = (color: string) => (color === "auto" || !HEX_COLOR.test(color) ? "inherit" : color);
+/** What a stored colour is: follow the box, a named colour, or a fixed hex. Anything else (old or damaged data) follows the box. */
+export const colorKind = (color: string): "auto" | "token" | "hex" =>
+  isColorToken(color) ? "token" : HEX_COLOR.test(color) ? "hex" : "auto";
+
+/**
+ * How to paint a text style's colour: a class and inline style for the element. A fixed colour with a dark-theme colour uses
+ * two CSS variables and Tailwind's `dark:` variant (every dark theme), so it switches with the theme without any JavaScript.
+ */
+export function textColorProps(style: Pick<TextStyle, "color" | "colorDark">): { className?: string; style: React.CSSProperties } {
+  switch (colorKind(style.color)) {
+    case "token":
+      return { style: { color: TOKEN_VAR[style.color as ColorToken] } };
+    case "hex": {
+      const dark = style.colorDark && HEX_COLOR.test(style.colorDark) ? style.colorDark : null;
+      if (!dark) return { style: { color: style.color } };
+      return {
+        className: "text-(color:--tc) dark:text-(color:--tcd)",
+        style: { "--tc": style.color, "--tcd": dark } as React.CSSProperties,
+      };
+    }
+    default:
+      return { style: { color: "inherit" } };
+  }
+}
+
+/** A lighter version of a colour, as the starting point for its dark-theme colour. */
+export function lighten(hex: string, amount = 0.55): string {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * amount);
+  const out = (mix((n >> 16) & 255) << 16) | (mix((n >> 8) & 255) << 8) | mix(n & 255);
+  return `#${out.toString(16).padStart(6, "0").toUpperCase()}`;
+}
 
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
 

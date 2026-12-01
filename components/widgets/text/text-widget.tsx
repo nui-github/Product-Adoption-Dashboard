@@ -4,7 +4,8 @@ import { ImageOff } from "lucide-react";
 import { useAsset } from "@/lib/assets/use-asset";
 import { useI18n } from "@/lib/i18n/provider";
 import type { ContentBlock, TextContent, Widget } from "@/lib/schema/dashboard";
-import { FONT_STACK, colorCss } from "@/lib/text-widget";
+import { FONT_STACK, textColorProps } from "@/lib/text-widget";
+import { cn } from "@/lib/utils";
 import { WidgetMessage } from "../widget-frame";
 
 const CROSS = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" } as const;
@@ -13,14 +14,15 @@ const SELF = { left: "flex-start", center: "center", right: "flex-end" } as cons
 
 function TextBlockView({ block }: { block: ContentBlock }) {
   const s = block.style;
+  const color = textColorProps(s);
   return (
     <p
-      className="m-0 min-w-0"
+      className={cn("m-0 min-w-0", color.className)}
       style={{
+        ...color.style,
         fontFamily: FONT_STACK[s.font],
         fontSize: s.size,
         fontWeight: s.weight,
-        color: colorCss(s.color),
         textAlign: s.align,
         lineHeight: 1.3,
         whiteSpace: "pre-wrap",

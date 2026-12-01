@@ -121,6 +121,11 @@
   --sidebar-border: #dde4f2;
   --sidebar-ring: #1f5df9;
 
+  /* named text colours of text boxes (lib/text-widget.ts COLOR_TOKENS): readable on this theme's card, >= 4.5:1 */
+  --text-success: #087a53;
+  --text-warning: #b84f08;
+  --text-danger: #d92d20;
+
   /* theme extras (see "Themes" in docs/DESIGN-SYSTEM.md) */
   --fx: 1; /* strength of neon glow / glass frost, set from the theme picker */
   --canvas: var(--background); /* the dashboard canvas; see-through when a background is shown */
@@ -177,6 +182,10 @@
   --sidebar-ring: #4a7dff;
 
   --app-bg-scrim: rgb(5 5 38 / 0.6);
+
+  --text-success: #16ea9e;
+  --text-warning: #ff9a4d;
+  --text-danger: #ff6b5e;
 }
 
 

@@ -82,8 +82,14 @@ export const TextStyle = z.object({
   size: z.number(),
   /** 400 | 500 | 600 | 700 (the weights of the brand font that are loaded) */
   weight: z.number(),
-  /** "auto" = follow the box's text colour (white on navy, ink on white), else "#rrggbb". */
+  /**
+   * "auto" = follow the box's text colour (white on navy, ink on white); a named colour (COLOR_TOKENS in
+   * lib/text-widget.ts: primary, success, warning, danger, muted), which each theme draws in a shade that is
+   * readable on it; or a fixed "#rrggbb".
+   */
   color: z.string(),
+  /** Only with a fixed `color`: the colour to use on dark themes (dark, neon, glass dark), because a fixed colour does not adapt. */
+  colorDark: z.optional(z.string()),
   align: TextAlign,
 });
 export type TextStyle = z.infer<typeof TextStyle>;

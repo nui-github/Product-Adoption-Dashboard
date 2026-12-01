@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ACCEPT, processImage } from "@/lib/assets/process-image";
@@ -30,16 +31,18 @@ import { newId } from "@/lib/id";
 import { useI18n } from "@/lib/i18n/provider";
 import { FONT_FAMILIES, type ContentBlock, type FontFamily, type TextAlign, type TextContent, type TextStyle, type Widget } from "@/lib/schema/dashboard";
 import {
-  COLOR_SWATCHES,
+  COLOR_TOKENS,
   HEX_COLOR,
   SIZE_MAX,
   SIZE_MIN,
   WEIGHTS,
   clamp,
-  colorCss,
+  colorKind,
   defaultTextContent,
+  lighten,
   newImageBlock,
   newTextBlock,
+  textColorProps,
 } from "@/lib/text-widget";
 import { cn } from "@/lib/utils";
 import { FieldRow, WRAP_ITEM } from "../settings/field-row";
@@ -85,37 +88,55 @@ function NumberField({
   );
 }
 
-function ColorPicker({ id, value, onChange }: { id: string; value: string; onChange(next: string): void }) {
+/** Text colour: follow the box, a named colour that adapts to every theme, or a fixed colour (optionally with its own colour for dark themes). */
+function ColorPicker({
+  id,
+  color,
+  colorDark,
+  onChange,
+}: {
+  id: string;
+  color: string;
+  colorDark: string | undefined;
+  onChange(patch: { color: string; colorDark?: string }): void;
+}) {
   const { t } = useI18n();
-  const custom = value !== "auto" && !COLOR_SWATCHES.includes(value.toUpperCase() as (typeof COLOR_SWATCHES)[number]);
+  const kind = colorKind(color);
+  const dark = colorDark && HEX_COLOR.test(colorDark) ? colorDark : undefined;
+  const ring = "ring-2 ring-primary ring-offset-2 ring-offset-background";
+  const base = "flex size-8 items-center justify-center rounded-full border text-[10px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       <div role="radiogroup" aria-label={t("text.color")} className="flex flex-wrap items-center gap-2">
-        {COLOR_SWATCHES.map((c) => {
-          const selected = c === "auto" ? value === "auto" : value.toUpperCase() === c.toUpperCase();
-          return (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-label={c === "auto" ? t("text.color.auto") : c}
-              title={c === "auto" ? t("text.color.auto") : c}
-              onClick={() => onChange(c === "auto" ? "auto" : c)}
-              className={cn(
-                "flex size-8 items-center justify-center rounded-full border text-[10px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                selected && "ring-2 ring-primary ring-offset-2 ring-offset-background",
-              )}
-              style={c === "auto" ? undefined : { background: c }}
-            >
-              {c === "auto" ? "A" : null}
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={kind === "auto"}
+          aria-label={t("text.color.auto")}
+          title={t("text.color.auto")}
+          onClick={() => onChange({ color: "auto" })}
+          className={cn(base, kind === "auto" && ring)}
+        >
+          A
+        </button>
+        {COLOR_TOKENS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={color === c}
+            aria-label={t(`text.color.${c}`)}
+            title={t(`text.color.${c}`)}
+            onClick={() => onChange({ color: c })}
+            className={cn(base, color === c && ring)}
+            // The swatch uses the same variable as the text, so it shows the shade of the current theme.
+            style={{ background: c === "primary" ? "var(--primary)" : c === "muted" ? "var(--muted-foreground)" : `var(--text-${c})` }}
+          />
+        ))}
         <label
           className={cn(
             "relative flex size-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border bg-[conic-gradient(red,yellow,lime,aqua,blue,magenta,red)] focus-within:ring-3 focus-within:ring-ring/50",
-            custom && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+            kind === "hex" && ring,
           )}
           title={t("text.color.custom")}
         >
@@ -123,13 +144,46 @@ function ColorPicker({ id, value, onChange }: { id: string; value: string; onCha
           <input
             type="color"
             id={id}
-            value={HEX_COLOR.test(value) ? value : "#010136"}
-            onChange={(e) => onChange(e.target.value.toUpperCase())}
+            value={kind === "hex" ? color : "#010136"}
+            onChange={(e) => onChange({ color: e.target.value.toUpperCase(), colorDark: dark })}
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
         </label>
-        <span className="text-xs text-muted-foreground tabular">{value === "auto" ? t("text.color.auto") : value.toUpperCase()}</span>
       </div>
+      <p className="text-xs text-muted-foreground">
+        {kind === "auto" ? t("text.color.auto") : kind === "token" ? t(`text.color.${color as (typeof COLOR_TOKENS)[number]}`) : color.toUpperCase()}
+        {" · "}
+        {kind === "hex" ? t("text.color.fixedHint") : t("text.color.adaptiveHint")}
+      </p>
+
+      {kind === "hex" && (
+        <div className="grid gap-2 rounded-lg border p-3">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor={`${id}-dark-on`} className="min-w-0">
+              {t("text.color.darkOn")}
+            </Label>
+            <Switch
+              id={`${id}-dark-on`}
+              checked={Boolean(dark)}
+              onCheckedChange={(on) => onChange({ color, colorDark: on ? lighten(color) : undefined })}
+            />
+          </div>
+          {dark && (
+            <div className="flex items-center gap-2">
+              <label className="relative size-8 shrink-0 cursor-pointer overflow-hidden rounded-full border focus-within:ring-3 focus-within:ring-ring/50" style={{ background: dark }}>
+                <span className="sr-only">{t("text.color.darkOn")}</span>
+                <input
+                  type="color"
+                  value={dark}
+                  onChange={(e) => onChange({ color, colorDark: e.target.value.toUpperCase() })}
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                />
+              </label>
+              <span className="text-xs text-muted-foreground tabular">{dark.toUpperCase()}</span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -311,13 +365,13 @@ function TextEditor({ block, onChange }: { block: ContentBlock; onChange(patch: 
         </Field>
 
       <Field label={t("text.color")}>
-        <ColorPicker id={`color-${block.id}`} value={s.color} onChange={(color) => setStyle({ color })} />
+        <ColorPicker id={`color-${block.id}`} color={s.color} colorDark={s.colorDark} onChange={(patch) => setStyle({ color: patch.color, colorDark: patch.colorDark })} />
       </Field>
 
       {/* Live sample in the chosen style, so the effect is visible even if the box is out of view */}
       <p
-        className="truncate rounded-md border bg-muted/40 px-3 py-2"
-        style={{ fontSize: Math.min(s.size, 28), fontWeight: s.weight, color: colorCss(s.color) === "inherit" ? undefined : colorCss(s.color), textAlign: s.align }}
+        className={cn("truncate rounded-md border bg-muted/40 px-3 py-2", textColorProps(s).className)}
+        style={{ ...textColorProps(s).style, fontSize: Math.min(s.size, 28), fontWeight: s.weight, textAlign: s.align }}
         aria-hidden
       >
         {block.text.split("\n")[0] || "Aa ก"}
