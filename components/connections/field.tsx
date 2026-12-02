@@ -22,8 +22,9 @@ export function Field({
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
+  // content-start: when a neighbour in the row is taller (it has a hint), the label and control stay at the top instead of spreading out.
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid content-start gap-1.5", className)}>
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
