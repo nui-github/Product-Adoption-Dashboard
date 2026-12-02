@@ -54,6 +54,9 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
 
   const quick = presets(dataAsOf());
   const matchesQuick = quick.some((p) => sameRange(p.range, value));
+  /** Two quick ranges can be the same days (in December, "last 12 months" is "year to date"). The one pressed is lit; by default the first. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  const active = quick.find((p) => p.key === chosen && sameRange(p.range, value)) ?? quick.find((p) => sameRange(p.range, value));
   const tag = locale === "th" ? "th-TH" : "en-US";
   const label = (day: string) => new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${day}T00:00:00`));
 
@@ -118,8 +121,11 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
                 key={p.key}
                 variant="ghost"
                 size="sm"
-                className={cn("justify-start", !custom && sameRange(p.range, value) && "bg-muted")}
-                onClick={() => apply(p.range)}
+                className={cn("justify-start", !custom && active?.key === p.key && "bg-muted")}
+                onClick={() => {
+                  setChosen(p.key);
+                  apply(p.range);
+                }}
               >
                 {t(p.key)}
               </Button>
