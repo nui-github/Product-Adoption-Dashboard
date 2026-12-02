@@ -34,8 +34,8 @@ const sameRange = (a: DateRange, b: DateRange) => a.from === b.from && a.to === 
 
 /**
  * One date range for the whole dashboard. Every widget re-queries when it changes.
- * Quick ranges apply at once. "Custom" opens a start and an end date. For each: pick the month from a grid of the year's
- * months (the year has its own list), then the day of that month. The month name above the days goes back to the months.
+ * Quick ranges apply at once. "Custom" opens a start and an end date. For each, the days of its month are shown; the month
+ * and year above the days open a grid of months (the year has its own list), and choosing a month returns to the days.
  */
 export function DateRangeFilter({ value, onChange }: { value: DateRange; onChange(range: DateRange): void }) {
   const { t, locale } = useI18n();
@@ -47,8 +47,8 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
   const [from, setFrom] = useState(value.from);
   const [to, setTo] = useState(value.to);
   const [picking, setPicking] = useState<"from" | "to">("from");
-  /** Which part of the date is on screen: the months of a year, or the days of a month. */
-  const [view, setView] = useState<"month" | "day">("month");
+  /** Which part of the date is on screen: the days of a month (the default), or the months of a year. */
+  const [view, setView] = useState<"month" | "day">("day");
   const [month, setMonth] = useState(value.from.slice(0, 7));
 
   const quick = presets(dataAsOf());
@@ -61,11 +61,11 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
     setOpen(false);
   };
 
-  /** Start picking one of the two dates: its months first. */
+  /** Start picking one of the two dates: the days of its month are shown first. */
   const choose = (which: "from" | "to", day: string) => {
     setPicking(which);
     setMonth(day.slice(0, 7));
-    setView("month");
+    setView("day");
   };
 
   const pickDay = (day: string) => {
@@ -97,7 +97,7 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
           setTo(value.to);
           setPicking("from");
           setMonth(value.from.slice(0, 7));
-          setView("month");
+          setView("day");
           // A range that isn't one of the quick ones opens on its dates.
           setCustom(!matchesQuick);
         }

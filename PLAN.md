@@ -28,7 +28,7 @@
 | Validation / schema | `zod` | schema ของ Dashboard/Widget ใช้ทั้ง validate และเป็น contract ให้ backend |
 | i18n | dictionary `th.json` / `en.json` + `useT()` hook (เก็บ locale ใน cookie) | ไม่ผูก routing, dev เพิ่มคำง่าย |
 | Dark mode | `next-themes` | มาตรฐานคู่ shadcn |
-| Date range | ช่วงที่ใช้บ่อย + "กำหนดเอง" เลือกวันเริ่ม/สิ้นสุดโดยเลือกเดือนจากตารางเดือนแล้วเลือกวัน (`month-grid.tsx`) | ตัวกรองช่วงเวลาเดียวทั้งหน้า |
+| Date range | ช่วงที่ใช้บ่อย + "กำหนดเอง" เลือกวันเริ่ม/สิ้นสุดจากตารางวัน กดหัวเดือน/ปีเพื่อเปลี่ยนเดือนหรือปีจากตารางเดือน (`month-grid.tsx`) | ตัวกรองช่วงเวลาเดียวทั้งหน้า |
 | Export | `html-to-image` (PNG) + `jspdf` (PDF) | client-side ไม่ต้องมี server |
 | Font | IBM Plex Sans Thai ผ่าน `next/font/google` | ตาม Brand CI |
 
