@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n/provider";
+import { groupsOf } from "@/lib/metrics/catalog";
 import { useProducts } from "@/lib/products/use-products";
 import type { Workspace } from "@/lib/schema/workspace";
 import { GENERIC_METRICS, newWorkspaceId } from "@/lib/workspaces/starter";
@@ -38,9 +39,12 @@ export function NewWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOp
     setAttempted(true);
     if (!trimmed) return;
     const source = products.find((p) => p.id === copyId);
-    const metrics = start === "generic" ? GENERIC_METRICS : start === "copy" && source ? source.metrics : [];
+    // A copy keeps the names, groups and types but starts on sample numbers: the new workspace has no API or Excel connection yet.
+    const metrics =
+      start === "generic" ? GENERIC_METRICS : start === "copy" && source ? source.metrics.map((m) => ({ ...m, source: undefined })) : [];
+    const groups = start === "copy" && source ? groupsOf(source) : undefined;
     const now = new Date().toISOString();
-    const workspace: Workspace = { id, name: trimmed, metrics, createdAt: now, updatedAt: now };
+    const workspace: Workspace = { id, name: trimmed, metrics, ...(groups ? { groups } : {}), createdAt: now, updatedAt: now };
     setBusy(true);
     try {
       await useWorkspaceStore.getState().save(workspace);

@@ -1,3 +1,4 @@
+import type { MetricCatalog } from "@/lib/schema/metric";
 import type { Workspace } from "@/lib/schema/workspace";
 import { useWorkspaceStore } from "@/lib/workspaces/store";
 import { aiBox } from "./ai-box";
@@ -14,16 +15,23 @@ export { DEFAULT_PRODUCT_ID } from "./default";
 
 /** A custom workspace seen as a Product (it has no built-in logo: branding or its name is shown). */
 export function workspaceToProduct(w: Workspace): Product {
-  return { id: w.id, name: w.name, tagline: w.tagline ?? { th: "", en: "" }, metrics: w.metrics, custom: true };
+  return { id: w.id, name: w.name, tagline: w.tagline ?? { th: "", en: "" }, metrics: w.metrics, groups: w.groups, custom: true };
+}
+
+/** A built-in product with the metrics people edited on the Metrics tab (if any) in place of the code's starting set. */
+export function withCatalog(p: Product, catalogs: Record<string, MetricCatalog>): Product {
+  const c = catalogs[p.id];
+  return c ? { ...p, metrics: c.metrics, groups: c.groups } : p;
 }
 
 /** Built-in products first, then custom workspaces in the order they were created. */
 export function allProducts(): Product[] {
-  return [...builtInProducts, ...useWorkspaceStore.getState().custom.map(workspaceToProduct)];
+  const { custom, catalogs } = useWorkspaceStore.getState();
+  return [...builtInProducts.map((p) => withCatalog(p, catalogs)), ...custom.map(workspaceToProduct)];
 }
 
 export function getProduct(id: string): Product | undefined {
-  return builtInProducts.find((p) => p.id === id) ?? allProducts().find((p) => p.id === id);
+  return allProducts().find((p) => p.id === id);
 }
 
 export function getMetric(productId: string, metricId: string): MetricDef | undefined {

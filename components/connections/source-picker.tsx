@@ -2,24 +2,31 @@
 
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/lib/i18n/provider";
-import { SOURCE_TYPES, type SourceType } from "@/lib/schema/connection";
+import { CONNECTION_TYPES, type ConnectionType } from "@/lib/schema/connection";
 import { cn } from "@/lib/utils";
 import { sourceIcon } from "./source-types";
 
-/** Pick how the product's numbers arrive. `savedActive` marks the one dashboards use now. */
+/**
+ * Pick which connection to set up. A product can have both: each metric says which one it reads
+ * (Metrics tab), so this shows whether each is set up and how many metrics read it.
+ */
 export function SourcePicker({
   value,
-  savedActive,
+  ready,
+  used,
   onChange,
 }: {
-  value: SourceType;
-  savedActive: SourceType;
-  onChange(next: SourceType): void;
+  value: ConnectionType;
+  /** The saved settings of this connection are complete. */
+  ready: Record<ConnectionType, boolean>;
+  /** How many metrics read this connection. */
+  used: Record<ConnectionType, number>;
+  onChange(next: ConnectionType): void;
 }) {
   const { t } = useI18n();
   return (
-    <div role="radiogroup" aria-label={t("conn.pick")} className="grid gap-3 sm:grid-cols-3">
-      {SOURCE_TYPES.map((type) => {
+    <div role="radiogroup" aria-label={t("conn.pick")} className="grid gap-3 sm:grid-cols-2">
+      {CONNECTION_TYPES.map((type) => {
         const Icon = sourceIcon[type];
         const selected = type === value;
         return (
@@ -44,11 +51,10 @@ export function SourcePicker({
             </span>
             <span className="text-sm font-semibold">{t(`conn.type.${type}`)}</span>
             <span className="text-xs leading-snug text-muted-foreground">{t(`conn.type.${type}.desc`)}</span>
-            {type === savedActive && (
-              <Badge variant="secondary" className="absolute top-3 right-3">
-                {t("conn.inUse")}
-              </Badge>
-            )}
+            <span className="text-xs text-muted-foreground">{t("conn.usedBy", { n: used[type] })}</span>
+            <Badge variant={ready[type] ? "secondary" : "outline"} className="absolute top-3 right-3">
+              {t(ready[type] ? "conn.status.ready" : "conn.status.todo")}
+            </Badge>
           </button>
         );
       })}

@@ -10,9 +10,9 @@ import { DEFAULT_PRODUCT_ID, builtInProducts } from "@/lib/products/registry";
 import { useWorkspaceStore } from "@/lib/workspaces/store";
 
 /**
- * Every page of a workspace sits inside this. Built-in products render at once (also on the server). A workspace
- * created in the app only exists in the browser, so the page waits for the list to load, then either renders or
- * says the workspace is not here (deleted, or created in another browser).
+ * Every page of a workspace sits inside this. Workspaces created in the app, and the metrics people edited on a built-in
+ * product, only exist in the browser, so the page waits for them to load, then either renders or says the workspace is not
+ * here (deleted, or created in another browser). Without that wait a page could read the code's starting metrics for a moment.
  */
 export function WorkspaceGate({ productId, children }: { productId: string; children: React.ReactNode }) {
   const { t } = useI18n();
@@ -21,7 +21,7 @@ export function WorkspaceGate({ productId, children }: { productId: string; chil
   const known = useWorkspaceStore((s) => s.custom.some((w) => w.id === productId));
   useEffect(() => load(), [load]);
 
-  if (builtInProducts.some((p) => p.id === productId) || known) return <>{children}</>;
+  if (loaded && (builtInProducts.some((p) => p.id === productId) || known)) return <>{children}</>;
 
   if (!loaded) {
     return (

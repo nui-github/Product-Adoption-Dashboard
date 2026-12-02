@@ -1,15 +1,18 @@
 # Data connections
 
-How a product's numbers get into the dashboards, and how a manager chooses that.
-Screen: `/p/{productId}/settings/data` (button "Data" on the dashboard list). One setting per product.
+How a product's numbers get into the dashboards. Two screens, one job each:
 
-## Sources
+- **Data source** (`/p/{productId}/settings/data`): **connecting only.** An API (REST) and/or an Excel Online file. One `ProductConnection` per product; both can be set up and each metric says which one it reads.
+- **Metrics** (`/p/{productId}/settings/metrics`): **what to read.** Each metric names its source and its columns/fields (one or several, combined by add / subtract / average / percent), with a plain-language test. See docs/API-CONTRACT.md "Metrics".
 
-| `active` | What it is |
+A metric on the built-in sample numbers (`source` missing or `mock`) needs no connection.
+
+## Connections
+
+| | What it is |
 |---|---|
-| `mock` | Built-in sample numbers (default, unchanged) |
-| `rest` | We call a REST API (JSON): URL, GET/POST, query, headers, body, auth, where the numbers are in the answer |
-| `excel` | A workbook on **Excel Online (OneDrive / SharePoint)**. The manager **signs in with Microsoft** and **agrees to read access**; we read the sheet with Microsoft Graph |
+| `rest` | We call a REST API (JSON): URL, GET/POST, query, headers, body, auth. The request may use `{metric}`; each metric then supplies its name in the source system |
+| `excel` | A workbook on **Excel Online (OneDrive / SharePoint)**. The manager **signs in with Microsoft**, **agrees to read access** and pastes the workbook link. Which sheet and columns is the metric's job |
 
 GraphQL, CSV/Google Sheets and Webhook were built first and then removed on request (see git history, commit 760f68b, if they come back).
 
@@ -17,12 +20,12 @@ GraphQL, CSV/Google Sheets and Webhook were built first and then removed on requ
 
 | Part | State |
 |---|---|
-| Settings screen, validation, saving (`ConnectionRepository`, localStorage now) | Done |
-| Dashboards read the saved source | **Not connected.** Always mock data |
+| Data source and Metrics screens, validation, saving (`ConnectionRepository`, `CatalogRepository`/`workspaceRepository`; localStorage now) | Done |
+| Dashboards read the saved sources | **Not connected.** Always sample data: a metric on the sample file / answer reads it with the real `readTable()` / `readJson()` (so its columns really add up); any other metric shows seeded sample numbers |
 | Microsoft sign-in and consent dialog | **Simulated.** Our own neutral dialog, never contacts Microsoft, no tokens exist |
-| "Check file", "Test connection" | **Simulated.** Builds the real Graph/REST requests as text and a sample answer |
-| "Try the mapping" boxes (REST: paste JSON, Excel: paste cells copied from Excel) | **Real**, in the browser, no network. Catches wrong paths and header names |
-| Pure helpers `lib/connections/execute.ts` | Real and unit-checked (month/number parsing incl. Excel date serials, Graph request building, host allowlist) |
+| "Test connection" (Data source), the metric test and its column / field pickers | **Simulated.** They read the stand-ins in `lib/data/mock/samples.ts` (a sample workbook with sheets "All data", one per metric group, and a sample JSON answer) through `lib/metrics/sample.ts` |
+| Pasting a real API answer in the metric editor | **Real**, in the browser, no network: the fields come from what was pasted and the test reads it |
+| Pure helpers `lib/connections/execute.ts` | Real: month/number parsing incl. Excel date serials, Graph request building, host allowlist, `readJson` / `readTable` / `combineValues` |
 
 ## Secrets and tokens: never in the browser or the saved setting
 
@@ -32,9 +35,8 @@ GraphQL, CSV/Google Sheets and Webhook were built first and then removed on requ
 ## Excel Online with Microsoft SSO (to build)
 
 ### What the manager sees (already in the UI)
-1. "Sign in with Microsoft" → Microsoft's own sign-in page → consent screen listing the permissions.
-2. Paste the workbook link (Excel Online: Share, Copy link) → "Check file".
-3. Worksheet, optional range (`A1:N40`), header text of the month column and of each metric's column.
+1. Data source tab: "Sign in with Microsoft" → Microsoft's own sign-in page → consent screen listing the permissions. Paste the workbook link (Excel Online: Share, Copy link) → "Check file".
+2. Metrics tab, new Excel metric: pick the sheet and the month column, then click the columns that make the number (one, or several combined). A test says which columns were found and what number they make.
 
 ### Entra app registration
 - Microsoft Entra ID → App registrations → new, **single tenant** (the company only). Redirect URI e.g. `https://<domain>/api/auth/callback/microsoft`.
@@ -48,7 +50,7 @@ Microsoft ─ code ─▶ /api/auth/callback/microsoft (server): exchange code f
                     store access+refresh token encrypted, keyed by product (the "connection owner")
                     return only { name, email, tenant, scopes } to the browser
 Series request ─▶ route handler: load token (refresh if expired) → buildExcelRequests() → 2 Graph calls
-               ─▶ extractFromTable(values, periodColumn, metricColumn) → { points }
+               ─▶ readTable(values, metric.source) → months, each with the chosen columns and their combined number
 ```
 Use Auth.js (Microsoft Entra ID provider) or `@azure/msal-node`. `@azure/msal-browser` (token in the browser) is possible because Graph allows CORS, but then every viewer signs in and the token is exposed to page scripts; not recommended here.
 
@@ -57,13 +59,13 @@ Use Auth.js (Microsoft Entra ID provider) or `@azure/msal-node`. `@azure/msal-br
 - **Per viewer:** each viewer signs in and sees data only if they can read the file. Stricter, more work, awkward for presentations.
 Decide with the data owner and record it here.
 
-### Graph calls (built by `buildExcelRequests`)
+### Graph calls (built by `buildExcelRequests(connection.excel, metric.source, token)`)
 ```
 GET /v1.0/shares/{u!base64url(link)}/driveItem?$select=id,name,parentReference     → driveId, itemId
 GET /v1.0/drives/{driveId}/items/{itemId}/workbook/worksheets/{sheet}/usedRange(valuesOnly=true)?$select=values
     (with a range: …/range(address='A1:N40')?$select=values)
 ```
-`values` = rows of cells, first row = headers → `extractFromTable()`. Date cells arrive as Excel serial numbers (45748 = 2025-04-01); `parseMonth()` converts them, and also reads `2025-04`, `Apr 2025`, `Apr-25`. Thai month names and Buddhist-era years are **not** read: use real dates or ISO text.
+`values` = rows of cells, first row = headers → `readTable()` (the metric's `periodColumn`, `valueColumns`, `combine`). Date cells arrive as Excel serial numbers (45748 = 2025-04-01); `parseMonth()` converts them, and also reads `2025-04`, `Apr 2025`, `Apr-25`. Thai month names and Buddhist-era years are **not** read: use real dates or ISO text.
 
 Errors to show people: **403** → "this account can't open the file; ask the owner for Can view"; **404** → wrong link or file moved; **401** → token expired and refresh failed, ask to sign in again; **429** → wait `Retry-After`. Only OneDrive/SharePoint `.xlsx` works (not local files, not `.xls`).
 
@@ -72,10 +74,11 @@ Safety: the link is never fetched by us; Graph resolves it, so there is no SSRF 
 ## REST (to build)
 Server route handler, sketch (`app/api/products/[productId]/metrics/[metricId]/series/route.ts`):
 ```ts
+// ctx.metric = metric.source.metricKey || metric.id
 const built = buildRequest(cfg, ctx, (ref) => process.env[ref] ?? null);
 const res = await fetch(built.url, { method: built.method, headers: built.headers, body: built.body,
   redirect: "error", signal: AbortSignal.timeout(10_000), cache: "no-store" });
-return Response.json({ points: extractSeries(await res.json(), cfg.mapping).points });
+return Response.json({ points: toPoints(readJson(await res.json(), metric.source)) });
 ```
 **SSRF rules (required):** https only; host allowlist; refuse private, loopback and link-local addresses (10/8, 172.16/12, 192.168/16, 127/8, 169.254.169.254); no redirects; timeout; response size cap; never return upstream errors or headers to the browser; a missing env variable gives a 500 that names the variable, not its value.
 
@@ -86,8 +89,8 @@ return Response.json({ points: extractSeries(await res.json(), cfg.mapping).poin
 ## Checklist for the developer
 1. Store `ProductConnection` server-side; switch `NEXT_PUBLIC_DASHBOARD_STORE=api`.
 2. Register the Entra app; implement sign-in/callback; encrypted token store; refresh; disconnect.
-3. Route handlers for series/KPI using `buildExcelRequests` / `buildRequest` and the extractors; allowlist for REST.
-4. Replace the simulated dialog (`microsoft-sign-in-dialog.tsx`) with the redirect; replace the simulated "Check file" and "Test connection" with server calls that return status, file name, header cells and first rows (never tokens).
+3. Route handlers for series/KPI: find the metric (`GET /products/{id}/metrics` or the workspace), then use `buildExcelRequests` / `buildRequest` and `readTable` / `readJson` with its `source`; allowlist for REST.
+4. Replace the simulated dialog (`microsoft-sign-in-dialog.tsx`) with the redirect; replace the simulated "Check file" and "Test connection" with server calls that return status, file name, header cells and first rows (never tokens). Replace `readWorkbook()` and `readApiAnswer()` in `lib/metrics/sample.ts` with calls to routes that return the file's sheets (header + rows) and the API's answer, so the Metrics editor lists the real sheets, columns and fields. Nothing else in the editor or its test changes.
 5. Company SSO for the whole dashboard: the login page and the session already exist in the UI (simulated); build the server side from docs/API-CONTRACT.md, "Auth" (the same Entra app can serve both, add the sign-in redirect URI). Roles for who may change a source; audit log.
 6. Tests for `execute.ts`: parsing, headers, Graph URLs.
 

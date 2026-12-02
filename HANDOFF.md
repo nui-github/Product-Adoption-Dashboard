@@ -93,23 +93,27 @@
 - โลโก้ลูกค้าในสไลด์เดิม (KTC, H&M ฯลฯ) ยังไม่ได้ทำ ถ้าจะทำให้ใช้ `BrandIcon` และดูข้อจำกัดเรื่องเครื่องหมายการค้าข้างบน
 - อย่าเพิ่ม icon library อื่น (react-icons, heroicons, SVG วาดเอง)
 
-## 8. Data connections (ตั้งค่าแหล่งข้อมูลต่อ product)
+## 8. Data connections (การเชื่อมต่อ) และ Metrics (ตัวชี้วัด)
 
-หน้า `/p/{productId}/settings/data` (ปุ่ม "ข้อมูล: …" ที่หน้ารายการ dashboard) ตั้งค่าครั้งเดียวต่อ product
+สองหน้า สองหน้าที่ ในกลุ่มแท็บตั้งค่า workspace:
 
-| วิธี | รายละเอียด |
+- **แหล่งข้อมูล** (`/p/{productId}/settings/data`, ปุ่ม "แหล่งข้อมูล" ที่หน้ารายการ dashboard): **เชื่อมต่ออย่างเดียว** ตั้งค่าได้ทั้ง REST API และ Excel Online พร้อมกัน แต่ละใบแสดงว่า "ตั้งค่าแล้ว/ยังไม่ได้ตั้งค่า" และมีกี่ตัวชี้วัดใช้อ่านอยู่
+- **ตัวชี้วัด** (`/p/{productId}/settings/metrics`, แท็บ "ตัวชี้วัด"): **จะอ่านอะไร** สร้าง/แก้/ลบตัวชี้วัด และสร้าง/เปลี่ยนชื่อ/ลบกลุ่ม (ใช้ได้กับ product ที่มากับแอปด้วย โค้ดเป็นแค่ชุดเริ่มต้น พอมีการแก้จะบันทึกชุดใหม่แยกจากโค้ด)
+
+| วิธีเชื่อมต่อ | รายละเอียด |
 |---|---|
-| Mock | ค่าเริ่มต้น เหมือนเดิมทุกอย่าง |
-| REST API | URL, method, query, headers, body, auth (เก็บเฉพาะชื่อตัวแปร secret), ตำแหน่งตัวเลขใน JSON |
-| Excel Online | ไฟล์บน OneDrive/SharePoint **ต้องเข้าสู่ระบบด้วย Microsoft และอนุญาตให้อ่านไฟล์** (Files.Read, read-only) แล้วระบุชีต ช่วงเซลล์ และหัวคอลัมน์ของเดือนกับแต่ละ metric |
+| REST API | URL, method, query, headers, body, auth (เก็บเฉพาะชื่อตัวแปร secret) ใช้ `{metric}` ใน request ได้ |
+| Excel Online | ไฟล์บน OneDrive/SharePoint **ต้องเข้าสู่ระบบด้วย Microsoft และอนุญาตให้อ่านไฟล์** (Files.Read, read-only) แล้ววางลิงก์ไฟล์ |
 
-**ที่ตกลงไว้:** ตั้งค่าต่อ product · ไม่เก็บ secret/token ในเบราว์เซอร์หรือใน config (REST เก็บแค่ชื่อตัวแปร, Excel เก็บแค่ชื่อ/อีเมล/องค์กรของผู้ล็อกอิน ส่วน token อยู่ฝั่ง server) · เวอร์ชันนี้ dashboard ใช้ mock ทั้งหมด การล็อกอิน Microsoft และการทดสอบเป็นการจำลอง
+**ตัวชี้วัดแต่ละตัว** บอกแหล่งของตัวเลข (`source`): ตัวเลขตัวอย่างที่มากับแอป · API (เลือกว่าแถวข้อมูลอยู่ที่ไหน ช่องเดือน และช่องตัวเลข) · Excel Online (เลือก sheet คอลัมน์เดือน และคอลัมน์ตัวเลข) เลือกได้ **มากกว่า 1 คอลัมน์/ช่อง** แล้วเลือกวิธีรวม: บวก, ลบ (ตัวแรกลบที่เหลือ), เฉลี่ย, ร้อยละ (ตัวแรก ÷ ตัวที่สอง × 100) ตัวเลือกทั้งหมดมาจากรายการที่อ่านได้จากไฟล์/คำตอบตัวอย่าง ไม่ต้องพิมพ์ ปุ่ม **ทดสอบ** อธิบายเป็นภาษาคน (เจอ sheet ไหม เจอคอลัมน์ไหม อ่านได้กี่เดือน เดือนล่าสุดได้เท่าไร และตารางแต่ละคอลัมน์ → ผลลัพธ์) ไม่ใช้ศัพท์ programmer ตัวอย่างใน Ai-BOX: กลุ่ม "All services" มี 6 ตัวชี้วัดที่อ่านจาก Excel ตัวอย่าง (บวก ลบ เฉลี่ย ร้อยละ)
+
+**ที่ตกลงไว้:** ตั้งค่าเชื่อมต่อต่อ product · ไม่เก็บ secret/token ในเบราว์เซอร์หรือใน config (REST เก็บแค่ชื่อตัวแปร, Excel เก็บแค่ชื่อ/อีเมล/องค์กรของผู้ล็อกอิน ส่วน token อยู่ฝั่ง server) · เวอร์ชันนี้ dashboard ใช้ข้อมูลตัวอย่างทั้งหมด (ตัวชี้วัดที่ชี้ไปยัง Excel/API ตัวอย่าง อ่านจากไฟล์ตัวอย่างด้วยฟังก์ชันจริง `readTable`/`readJson` ส่วนที่ไม่เจอคอลัมน์จะแสดงเลขตัวอย่าง) การล็อกอิน Microsoft, "ทดสอบการเชื่อมต่อ" และการอ่านไฟล์/API ในตัวแก้ตัวชี้วัดเป็นการจำลอง (`lib/metrics/sample.ts`, `lib/data/mock/samples.ts`)
 GraphQL / CSV / Webhook เคยทำแล้วถูกถอดออกตามคำขอ (ดู git commit 760f68b)
 
-**ที่ dev ต้องทำ:** ลงทะเบียนแอปใน Microsoft Entra (single tenant), ต่อ sign-in จริง (authorization code + PKCE ฝั่ง server), เก็บ token แบบเข้ารหัส, route handler เรียก Microsoft Graph ด้วย `buildExcelRequests()` + `extractFromTable()`, ป้องกัน SSRF ของ REST, ใส่ company SSO ให้ทั้งระบบ
+**ที่ dev ต้องทำ:** ลงทะเบียนแอปใน Microsoft Entra (single tenant), ต่อ sign-in จริง (authorization code + PKCE ฝั่ง server), เก็บ token แบบเข้ารหัส, route handler หา metric แล้วเรียก Microsoft Graph ด้วย `buildExcelRequests()` + `readTable()` (REST: `buildRequest()` + `readJson()`) ตาม `source` ของ metric, แทน `readWorkbook()`/`readApiAnswer()` ใน `lib/metrics/sample.ts` ด้วยการเรียกจริง (ให้ตัวแก้ตัวชี้วัดแสดง sheet/คอลัมน์/ช่องข้อมูลจริง), เก็บชุดตัวชี้วัดฝั่ง server (`GET /metric-catalogs`, `PUT/DELETE /products/{id}/metrics`), ป้องกัน SSRF ของ REST, ใส่ company SSO ให้ทั้งระบบ
 **ต้องตัดสินใจกับเจ้าของข้อมูล:** ตอนดู dashboard ใช้สิทธิ์ของใคร (ผู้เชื่อมต่อไฟล์ หรือผู้ดูแต่ละคน) ดูหัวข้อ "Open decision" ใน [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md)
 
-รายละเอียดทั้งหมด โค้ดตัวอย่าง และ checklist อยู่ใน [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md)
+รายละเอียดทั้งหมด โค้ดตัวอย่าง และ checklist อยู่ใน [docs/DATA-CONNECTIONS.md](docs/DATA-CONNECTIONS.md) และรูปแบบข้อมูลใน [docs/API-CONTRACT.md](docs/API-CONTRACT.md) หัวข้อ "Metrics"
 
 ## 9. กล่องข้อความ (Text box) และรูปภาพ
 
@@ -158,12 +162,13 @@ GraphQL / CSV / Webhook เคยทำแล้วถูกถอดออก�
 
 ตัวสลับ workspace ที่ header มีรายการสุดท้าย "สร้าง workspace ใหม่" เปิดหน้าต่างสร้าง: ตั้งชื่อ (ที่อยู่เว็บ `/p/<id>` สร้างจากชื่อ ถ้าชื่อเป็นไทยล้วนจะใช้ `ws-xxxxx` แก้ไม่ได้หลังสร้าง) และเลือกตัวชี้วัดเริ่มต้น: **ชุดพื้นฐาน** (ผู้ใช้ทั้งหมด/ใช้งานอยู่/ใหม่, ธุรกรรม, จำนวนครั้งที่เข้าใช้), **คัดลอกจาก workspace อื่น** หรือ **เริ่มจากว่าง** แล้วเปิด workspace ใหม่พร้อม dashboard ตัวอย่างหนึ่งอัน
 
-- **ตั้งค่า workspace** (`/p/{id}/settings/workspace`, แท็บ "Workspace"): เปลี่ยนชื่อ, เพิ่ม/แก้/ลบตัวชี้วัด (ชื่อไทย-อังกฤษ, กลุ่ม, ชนิด `flow` รายเดือนรวมกัน หรือ `stock` ระดับ ณ จุดเวลา, หน่วย), ลบ workspace (ลบ dashboard, การตั้งค่าแหล่งข้อมูล และโลโก้ของมันด้วย) product ที่มากับแอปแสดงให้ดูอย่างเดียว
+- **ตั้งค่า workspace** (`/p/{id}/settings/workspace`, แท็บ "Workspace"): เปลี่ยนชื่อ, ลบ workspace (ลบ dashboard, การตั้งค่าแหล่งข้อมูล และโลโก้ของมันด้วย) product ที่มากับแอปแสดงให้ดูอย่างเดียว ส่วน **ตัวชี้วัด** (ชื่อไทย-อังกฤษ, กลุ่ม, ชนิด `flow` รายเดือนรวมกัน หรือ `stock` ระดับ ณ จุดเวลา, หน่วย, แหล่งของตัวเลข) แก้ที่แท็บ "ตัวชี้วัด" (ดูหัวข้อ 8)
+- ตัวชี้วัดของ workspace เก็บใน `Workspace.metrics`/`groups` (ของ product ที่มากับแอปเก็บใน `lib/repositories/catalog-repository.ts` คีย์ `aibox-adoption:metric-catalogs:v1`) ตัวเลือก "คัดลอกจาก workspace อื่น" คัดลอกชื่อ กลุ่ม ชนิด แต่ให้เริ่มด้วยตัวเลขตัวอย่าง (ยังไม่มี connection)
 - **id ของตัวชี้วัดแก้ไม่ได้** (เก็บใน dashboard ที่บันทึกไว้ และใช้ใน API) ลบตัวชี้วัดที่ dashboard ยังใช้อยู่ไม่ได้
 - ตัวเลขใน workspace ใหม่เป็น mock ที่สร้างจากชนิดของตัวชี้วัด (`generatedSeries` ใน `lib/data/mock/data.ts`) ต่อแหล่งข้อมูลจริงที่หน้า "แหล่งข้อมูล" เหมือน product อื่น
 - เก็บที่ `lib/repositories/workspace-repository.ts` (localStorage คีย์ `aibox-adoption:workspaces:v1`) จึง **ไม่ตามไปเครื่องอื่น** ทำ `GET /workspaces`, `PUT/DELETE /workspaces/{id}` แล้วตั้ง `NEXT_PUBLIC_DASHBOARD_STORE=api` (docs/API-CONTRACT.md หัวข้อ Workspaces) และให้เฉพาะผู้จัดการที่มีสิทธิ์สร้าง/แก้/ลบ
 - URL ของ workspace ที่สร้างในเบราว์เซอร์อื่นจะขึ้น "ไม่พบ workspace" จนกว่าจะมี backend
-- ในโค้ด: ใช้ `getProduct`/`getMetric` (ไม่ reactive) หรือ `useProducts()` (`lib/products/use-products.ts`, reactive) อย่าอ่าน `lib/workspaces/store` ตรง ๆ; ทุกหน้า workspace ห่อด้วย `WorkspaceGate` (รอโหลด workspace ที่สร้างในแอป); product ที่มากับแอปยัง render ทันทีบน server
+- ในโค้ด: ใช้ `getProduct`/`getMetric` (ไม่ reactive) หรือ `useProducts()` (`lib/products/use-products.ts`, reactive) อย่าอ่าน `lib/workspaces/store` ตรง ๆ; ทุกหน้า workspace ห่อด้วย `WorkspaceGate` (รอโหลด workspace ที่สร้างในแอปและชุดตัวชี้วัดที่แก้ไว้ของ product ที่มากับแอป)
 
 ## 13. หน้า Login (SSO อย่างเดียว) และลืมรหัสผ่าน
 

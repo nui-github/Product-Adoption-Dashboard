@@ -46,7 +46,7 @@ If the backend only offers series, implement this endpoint in a Next.js route ha
 
 ### Metric ids (Ai-BOX)
 
-Defined in `lib/products/ai-box.ts`. `kind: stock` → default aggregation `latest`; `kind: flow` → `sum`.
+Starting set in `lib/products/ai-box.ts`; people add, edit and delete metrics on the Metrics tab (see "Metrics" below). `kind: stock` → default aggregation `latest`; `kind: flow` → `sum`.
 
 | id | kind | meaning |
 |---|---|---|
@@ -106,9 +106,9 @@ weight, colour, alignment; colour is `"auto"`, a name (`primary` | `success` | `
 Store the widget list as opaque JSON if you like; the frontend validates it with zod on read.
 `layout` is in grid units (12 columns).
 
-## Data-source setting (per product)
+## Connections (per product)
 
-Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret values or tokens**: REST keeps only `secretRef` (a server env variable name), Excel keeps only the signed-in account's name/email/organisation and granted scopes. Explained in docs/DATA-CONNECTIONS.md.
+Shape = `ProductConnection` in `lib/schema/connection.ts`: **how** we reach an API (`rest`) and/or an Excel Online file (`excel`). Connecting only: which columns or fields make a number is part of each metric ("Metrics" below). A product can have both; each metric says which one it reads. It holds **no secret values or tokens**: REST keeps only `secretRef` (a server env variable name), Excel keeps only the signed-in account's name/email/organisation, granted scopes and the workbook link. Explained in docs/DATA-CONNECTIONS.md.
 
 | Method | Path | Body | Response |
 |---|---|---|---|
@@ -116,6 +116,40 @@ Shape = `ProductConnection` in `lib/schema/connection.ts`. It holds **no secret 
 | `PUT` | `/products/{productId}/connection` | `ProductConnection` | the saved `ProductConnection` (server sets `updatedAt`) |
 
 Only authorised managers may `PUT` it: it decides which URL the server calls and with which secret name.
+An older saved connection with `active`, `rest.mapping` or the Excel `sheet`/`range`/`periodColumn`/`metricColumns`/`columns` fields is still read; those fields are ignored (they moved to the metric).
+
+## Metrics (per product)
+
+A product's metrics are a catalogue `{ groups: string[], metrics: MetricDef[] }` (`MetricCatalog` in `lib/schema/metric.ts`). A group may be empty. Every product's catalogue can be changed on `/p/{id}/settings/metrics`: built-in products start from the code (`lib/products/*.ts`) and, once someone edits, the whole catalogue is saved and used instead.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| `GET` | `/metric-catalogs` | – | `{ [productId]: MetricCatalog }` for built-in products that have an edited catalogue |
+| `PUT` | `/products/{productId}/metrics` | `MetricCatalog` | the saved `MetricCatalog` |
+| `DELETE` | `/products/{productId}/metrics` | – | 204: back to the code's starting set |
+
+A workspace created in the app keeps its catalogue inside the `Workspace` (`metrics`, `groups`; "Workspaces" below) instead. Both are validated with the same `MetricDef`.
+
+```json
+{
+  "id": "all.clients.notlive",
+  "label": { "th": "ลูกค้าที่ยังไม่ Go-live", "en": "Clients not live yet" },
+  "group": "All services", "kind": "stock", "defaultAggregation": "latest",
+  "unit": { "th": "ราย", "en": "clients" },
+  "source": { "type": "excel", "sheet": "All data", "range": "", "periodColumn": "Month",
+              "valueColumns": ["Total clients", "E-TAX live clients", "VRT live clients"], "combine": "subtract" }
+}
+```
+
+`source` says where the numbers come from (missing = `{ "type": "mock" }`, the built-in sample numbers):
+
+| `type` | Fields | Reads |
+|---|---|---|
+| `mock` | – | nothing (sample numbers) |
+| `rest` | `dataPath`, `periodField`, `valueFields[]`, `combine`, `metricKey` | the product's REST connection. `dataPath` = dot path to the list of rows ("" = the answer is the list); one row per month; `metricKey` fills `{metric}` in the connection's request (empty = the metric id) |
+| `excel` | `sheet`, `range`, `periodColumn`, `valueColumns[]`, `combine` | the product's Excel connection. First row of the sheet (or `range`) = headers, found by their text (not case sensitive) |
+
+`combine` turns the chosen columns/fields of one month into the metric's number: `sum` (add), `subtract` (first minus the rest), `average` (of the ones that have a value), `percent` (first ÷ second × 100, exactly two). An empty cell counts as no value; a month with nothing is `null`. This is `combineValues()` in `lib/connections/execute.ts`: use `readJson()` / `readTable()` there on the server so the numbers match what the Metrics tab test showed. The `series` endpoint above returns the result for the metric id. A metric id never changes once saved; one a dashboard box uses can't be deleted.
 
 ## Workspaces (created in the app)
 
@@ -130,7 +164,7 @@ Built-in products are code (`lib/products`). A **workspace** is a product a pers
 | `DELETE` | `/workspaces/{id}` | – | 204 (404 is fine). The app also deletes its dashboards (`DELETE /dashboards/{id}`), `DELETE /products/{id}/connection` and `DELETE /products/{id}/branding` |
 
 - `id` is URL-safe (`^[a-z0-9][a-z0-9-]{0,39}$`), permanent, and must not equal a built-in product id. A **metric id never changes** once created: dashboards and
-  API calls refer to it. The app refuses to delete a metric that a dashboard box still uses.
+  API calls refer to it. The app refuses to delete a metric that a dashboard box still uses. `groups` (optional) is the display order of metric groups, empty ones included.
 - The metric ids a workspace defines are the ids the series/kpi endpoints (above) must accept for that `productId`.
 - Only authorised managers may create, change or delete workspaces. Real data for a custom workspace comes from its data source (`/products/{id}/connection`);
   in mock mode the app generates sample numbers from the metric kind (`generatedSeries` in `lib/data/mock/data.ts`).

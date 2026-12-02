@@ -1,4 +1,5 @@
 import type { Aggregation, LocalizedText } from "@/lib/schema/dashboard";
+import type { MetricSource } from "@/lib/schema/metric";
 
 /**
  * flow  = counted per period (transactions, new clients). Sum over a range.
@@ -15,6 +16,8 @@ export interface MetricDef {
   kind: MetricKind;
   defaultAggregation: Aggregation;
   unit?: LocalizedText;
+  /** Where the numbers come from. Missing = the built-in sample numbers (mock). */
+  source?: MetricSource;
 }
 
 export interface Product {
@@ -24,6 +27,8 @@ export interface Product {
   logo?: { light: string; dark: string; width: number; height: number };
   tagline: LocalizedText;
   metrics: MetricDef[];
+  /** Metric groups in display order (a group may be empty). Missing = the groups the metrics use, in order. */
+  groups?: string[];
   /** true = a workspace created in the app (lib/workspaces); it can be edited and deleted there. */
   custom?: boolean;
 }

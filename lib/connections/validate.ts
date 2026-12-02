@@ -1,6 +1,5 @@
 import type { MessageKey } from "@/lib/i18n/dictionaries";
-import type { Product } from "@/lib/products/registry";
-import type { ProductConnection } from "@/lib/schema/connection";
+import type { ConnectionType, ProductConnection } from "@/lib/schema/connection";
 import { SECRET_REF, fillTemplate, isExcelFileUrl, type RequestContext } from "./execute";
 
 /** field path ("rest.url", "rest.auth.secretRef", …) -> message key. Empty = valid. */
@@ -35,14 +34,11 @@ function checkJson(text: string): MessageKey | null {
   }
 }
 
-/** Validates only the source that is active; the other configs are saved as drafts. */
-export function validateConnection(conn: ProductConnection, product: Product): ConnectionErrors {
+/** Validates one connection (the other is a draft until it is opened). Which columns a metric reads is not checked here. */
+export function validateConnection(conn: ProductConnection, type: ConnectionType): ConnectionErrors {
   const e: ConnectionErrors = {};
-  const need = (key: string, value: string) => {
-    if (!value.trim()) e[key] = "conn.err.required";
-  };
 
-  if (conn.active === "rest") {
+  if (type === "rest") {
     const c = conn.rest;
     const url = checkUrl(c.url);
     if (url) e["rest.url"] = url;
@@ -57,21 +53,25 @@ export function validateConnection(conn: ProductConnection, product: Product): C
       if (a.type === "apiKey" && !a.headerName.trim()) e["rest.auth.headerName"] = "conn.err.required";
       if (a.type === "basic" && !a.username.trim()) e["rest.auth.username"] = "conn.err.required";
     }
-    need("rest.mapping.periodField", c.mapping.periodField);
-    need("rest.mapping.valueField", c.mapping.valueField);
   }
 
-  if (conn.active === "excel") {
+  if (type === "excel") {
     const c = conn.excel;
     if (!c.account) e["excel.account"] = "conn.err.notSignedIn";
     if (!c.fileUrl.trim()) e["excel.fileUrl"] = "conn.err.required";
     else if (!isExcelFileUrl(c.fileUrl)) e["excel.fileUrl"] = "conn.err.excelUrl";
-    need("excel.sheet", c.sheet);
-    need("excel.periodColumn", c.periodColumn);
-    if (c.range.trim() && !/^[A-Za-z]{1,3}\d{1,7}(:[A-Za-z]{1,3}\d{1,7})?$/.test(c.range.trim())) e["excel.range"] = "conn.err.range";
-    const mapped = product.metrics.some((m) => (c.metricColumns[m.id] ?? "").trim());
-    if (!mapped) e["excel.metricColumns"] = "conn.err.noMetricCols";
   }
 
   return e;
+}
+
+/** True when the connection's settings are complete (the simulated build never checks that it really answers). */
+export const isConnectionReady = (conn: ProductConnection, type: ConnectionType): boolean =>
+  Object.keys(validateConnection(conn, type)).length === 0;
+
+/** True when the REST connection's request mentions {metric}, so each metric needs its own name in the source system. */
+export function usesMetricPlaceholder(conn: ProductConnection): boolean {
+  const r = conn.rest;
+  const texts = [r.url, r.body, ...r.query.map((q) => q.value), ...r.headers.map((h) => h.value)];
+  return texts.some((t) => t.includes("{metric}"));
 }

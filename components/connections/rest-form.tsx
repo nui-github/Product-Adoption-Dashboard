@@ -5,23 +5,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { ConnectionErrors } from "@/lib/connections/validate";
 import { useI18n } from "@/lib/i18n/provider";
-import type { Product } from "@/lib/products/registry";
 import type { RestConfig } from "@/lib/schema/connection";
 import { AuthFields } from "./auth-fields";
 import { Field, Section } from "./field";
 import { KeyValueList } from "./key-value-list";
-import { MappingFields } from "./mapping-fields";
 
 export function RestForm({
   value,
   onChange,
   errors,
-  product,
 }: {
   value: RestConfig;
   onChange(next: RestConfig): void;
   errors: ConnectionErrors;
-  product: Product;
 }) {
   const { t } = useI18n();
   const patch = (p: Partial<RestConfig>) => onChange({ ...value, ...p });
@@ -76,7 +72,6 @@ export function RestForm({
       </Section>
 
       <AuthFields auth={value.auth} onChange={(auth) => patch({ auth })} errors={errors} prefix="rest.auth" />
-      <MappingFields mapping={value.mapping} onChange={(mapping) => patch({ mapping })} errors={errors} prefix="rest" product={product} />
     </div>
   );
 }

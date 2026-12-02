@@ -7,17 +7,20 @@ import { toast } from "sonner";
 import { AppHeader } from "@/components/app/app-header";
 import { SettingsNav } from "@/components/app/settings-nav";
 import { Button } from "@/components/ui/button";
-import { validateConnection } from "@/lib/connections/validate";
+import { isConnectionReady, validateConnection } from "@/lib/connections/validate";
 import { useI18n } from "@/lib/i18n/provider";
 import { getProduct } from "@/lib/products/registry";
 import { connectionRepository } from "@/lib/repositories/connection-repository";
-import type { ProductConnection, SourceType } from "@/lib/schema/connection";
+import type { ConnectionType, ProductConnection } from "@/lib/schema/connection";
 import { ExcelForm } from "./excel-form";
 import { RestForm } from "./rest-form";
 import { SourcePicker } from "./source-picker";
 import { TestPanel } from "./test-panel";
 
-/** Per-product data-source settings: choose how numbers arrive, fill the form, test, save. */
+/**
+ * Per-product connections: set up how we reach an API and/or an Excel file, test, save. Connecting only:
+ * which columns make each metric is on the Metrics tab.
+ */
 export function DataSourceSettings({ productId }: { productId: string }) {
   const { t } = useI18n();
   const product = getProduct(productId)!;
@@ -26,6 +29,7 @@ export function DataSourceSettings({ productId }: { productId: string }) {
   // Field errors stay quiet until the first save or test, so a fresh form isn't red.
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState<ConnectionType>("rest");
 
   useEffect(() => {
     connectionRepository.get(productId).then((c) => {
@@ -35,7 +39,7 @@ export function DataSourceSettings({ productId }: { productId: string }) {
   }, [productId]);
 
   const dirty = saved !== null && JSON.stringify(saved) !== JSON.stringify(draft);
-  const errors = useMemo(() => (draft ? validateConnection(draft, product) : {}), [draft, product]);
+  const errors = useMemo(() => (draft ? validateConnection(draft, selected) : {}), [draft, selected]);
   const shown = attempted ? errors : {};
 
   // Warn before leaving with unsaved changes.
@@ -56,6 +60,12 @@ export function DataSourceSettings({ productId }: { productId: string }) {
       </>
     );
   }
+
+  const ready = { rest: isConnectionReady(saved, "rest"), excel: isConnectionReady(saved, "excel") };
+  const used = {
+    rest: product.metrics.filter((m) => m.source?.type === "rest").length,
+    excel: product.metrics.filter((m) => m.source?.type === "excel").length,
+  };
 
   const set = <K extends keyof ProductConnection>(key: K, value: ProductConnection[K]) => setDraft({ ...draft, [key]: value });
 
@@ -97,21 +107,21 @@ export function DataSourceSettings({ productId }: { productId: string }) {
           </div>
         </div>
 
+        <p className="mt-3 max-w-prose text-sm text-muted-foreground">
+          {t("conn.metricsHint")}{" "}
+          <Link href={`/p/${productId}/settings/metrics`} className="font-medium text-primary underline-offset-4 hover:underline">
+            {t("metric.nav")}
+          </Link>
+        </p>
+
         <h2 className="mt-8 mb-3 text-sm font-semibold">{t("conn.pick")}</h2>
-        <SourcePicker value={draft.active} savedActive={saved.active} onChange={(active: SourceType) => set("active", active)} />
+        <SourcePicker value={selected} ready={ready} used={used} onChange={setSelected} />
 
         <div className="mt-6 grid gap-4">
-          {draft.active === "mock" && (
-            <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">{t("conn.mockConfig")}</p>
-          )}
-          {draft.active === "rest" && (
-            <RestForm value={draft.rest} onChange={(v) => set("rest", v)} errors={shown} product={product} />
-          )}
-          {draft.active === "excel" && (
-            <ExcelForm value={draft.excel} onChange={(v) => set("excel", v)} errors={shown} product={product} />
-          )}
+          {selected === "rest" && <RestForm value={draft.rest} onChange={(v) => set("rest", v)} errors={shown} />}
+          {selected === "excel" && <ExcelForm value={draft.excel} onChange={(v) => set("excel", v)} errors={shown} />}
 
-          <TestPanel product={product} connection={draft} onAttempt={() => setAttempted(true)} />
+          <TestPanel key={selected} productId={productId} connection={draft} type={selected} onAttempt={() => setAttempted(true)} />
         </div>
       </main>
 

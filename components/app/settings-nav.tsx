@@ -6,11 +6,12 @@ import { cn } from "@/lib/utils";
 
 const PAGES = [
   { key: "data", label: "conn.title" },
+  { key: "metrics", label: "metric.nav" },
   { key: "brand", label: "brand.nav" },
   { key: "workspace", label: "ws.nav" },
 ] as const;
 
-/** Switches between a workspace's settings pages. Both pages show it above their title. */
+/** Switches between a workspace's settings pages. Every page shows it above its title. */
 export function SettingsNav({ productId, current }: { productId: string; current: (typeof PAGES)[number]["key"] }) {
   const { t } = useI18n();
   return (

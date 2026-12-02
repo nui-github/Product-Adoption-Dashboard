@@ -62,16 +62,21 @@ export const templates: LayoutTemplate[] = [
       [0, 6, 4, 4, "kpi"], [4, 6, 4, 4, "kpi"], [0, 10, 4, 4, "kpi"], [4, 10, 4, 4, "kpi"],
       [8, 0, 4, 5, "chart"], [8, 5, 4, 5, "chart"], [8, 10, 4, 4, "chart"],
     ],
-    build: (product) =>
-      product.id === "ai-box"
-        ? aiBoxExecutiveWidgets()
-        : fillSlots(product, [
-            { type: "kpi", layout: { x: 0, y: 0, w: 4, h: 6 }, variant: "navy" },
-            { type: "kpi", layout: { x: 4, y: 0, w: 4, h: 6 }, variant: "navy" },
-            { type: "kpi", layout: { x: 0, y: 6, w: 8, h: 5 } },
-            { type: "line", layout: { x: 8, y: 0, w: 4, h: 6 } },
-            { type: "area", layout: { x: 8, y: 6, w: 4, h: 5 } },
-          ]),
+    build: (product) => {
+      if (product.id === "ai-box") {
+        // The slide uses fixed metric ids; a metric someone deleted on the Metrics tab leaves its box out.
+        const ids = new Set(product.metrics.map((m) => m.id));
+        const kept = aiBoxExecutiveWidgets().filter((w) => w.source?.metricIds.every((id) => ids.has(id)));
+        if (kept.length > 0) return kept;
+      }
+      return fillSlots(product, [
+        { type: "kpi", layout: { x: 0, y: 0, w: 4, h: 6 }, variant: "navy" },
+        { type: "kpi", layout: { x: 4, y: 0, w: 4, h: 6 }, variant: "navy" },
+        { type: "kpi", layout: { x: 0, y: 6, w: 8, h: 5 } },
+        { type: "line", layout: { x: 8, y: 0, w: 4, h: 6 } },
+        { type: "area", layout: { x: 8, y: 6, w: 4, h: 5 } },
+      ]);
+    },
   },
   {
     id: "kpi-grid",

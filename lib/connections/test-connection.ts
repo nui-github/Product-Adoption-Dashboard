@@ -1,80 +1,61 @@
 /**
  * SIMULATED connection test. Nothing leaves the browser. It checks the settings, builds the
- * request(s) the real call would send, and prints a sample answer in the shape the saved
- * settings describe (so the source owner can see what to return).
+ * request(s) the real call would send, and shows what the source would hand back (the sample from
+ * lib/data/mock/samples.ts, through lib/metrics/sample.ts) so people can see the call "works" and what
+ * columns/fields they will be able to use in a metric.
  *
- * The sample is generated from the settings, so it cannot show that they fit a REAL source.
- * The panel's "try the mapping" boxes do that: the user pastes a real JSON answer (REST) or cells
- * copied from Excel, and extractSeries() / extractFromTable() read them with the saved mapping.
- *
- * To make the test real, a developer replaces the sample with a server-side call
- * (docs/DATA-CONNECTIONS.md).
+ * It cannot show that the settings fit a REAL source. To make it real, a developer replaces the sample
+ * with a server-side call (docs/DATA-CONNECTIONS.md).
  */
 import { dataAsOf } from "@/lib/data";
-import { mockProvider } from "@/lib/data/mock/provider";
-import type { Product } from "@/lib/products/registry";
-import type { ProductConnection } from "@/lib/schema/connection";
-import { buildExcelRequests, buildRequest, formatRequest, sampleResponse, type RequestContext } from "./execute";
+import { readApiAnswer, readWorkbook } from "@/lib/metrics/sample";
+import { findLists } from "@/lib/metrics/inspect";
+import type { ConnectionType, ProductConnection } from "@/lib/schema/connection";
+import { buildExcelRequests, buildRequest, formatRequest, type RequestContext } from "./execute";
 import { validateConnection, type ConnectionErrors } from "./validate";
 
 export interface TestResult {
   validate: { ok: boolean; errors: ConnectionErrors };
-  /** Text of the request(s) the real call would send. */
+  /** Plain-language outcome, when the settings were complete. */
+  summary?:
+    | { type: "rest"; rows: number; fields: string[] }
+    | { type: "excel"; fileName: string; sheets: string[] };
+  /** Text of the request(s) the real call would send (for the developer). */
   request?: string;
-  /** Sample answer built FROM the settings (the shape the source must return). */
+  /** A few rows of the sample answer (for the developer). */
   response?: string;
   /** Excel only: signed in, and may read the file. Always true in this simulation. */
   excel?: { signedIn: boolean; fileAccess: boolean };
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-export async function testConnection(args: {
-  product: Product;
-  connection: ProductConnection;
-  metricId: string;
-}): Promise<TestResult> {
-  const { product, connection, metricId } = args;
-  await wait(500);
-
-  const errors = validateConnection(connection, product);
+export async function testConnection(args: { productId: string; connection: ProductConnection; type: ConnectionType }): Promise<TestResult> {
+  const { productId, connection, type } = args;
+  const errors = validateConnection(connection, type);
   const validate = { ok: Object.keys(errors).length === 0, errors };
-  if (!validate.ok || connection.active === "mock") return { validate };
+  if (!validate.ok) return { validate };
 
-  const asOf = dataAsOf();
-  const range = { from: `${asOf.slice(0, 4)}-01-01`, to: asOf };
-
-  if (connection.active === "rest") {
-    const cfg = connection.rest;
-    const ctx: RequestContext = {
-      productId: product.id,
-      metric: cfg.mapping.metricKeys[metricId]?.trim() || metricId,
-      ...range,
-    };
-    const series = await mockProvider.getSeries({ productId: product.id, metricId, range });
+  if (type === "rest") {
+    const answer = await readApiAnswer(productId, connection);
+    const asOf = dataAsOf();
+    const ctx: RequestContext = { productId, metric: "‹metric›", from: `${asOf.slice(0, 4)}-01-01`, to: asOf };
+    const found = findLists(answer)[0];
+    const preview = JSON.stringify(answer, (_key, value) => (Array.isArray(value) ? [...value.slice(0, 2), ...(value.length > 2 ? ["…"] : [])] : value), 2);
     return {
       validate,
-      request: formatRequest(buildRequest(cfg, ctx, () => null)),
-      response: JSON.stringify(sampleResponse(cfg.mapping, series), null, 2),
+      summary: { type: "rest", rows: found?.rows ?? 0, fields: found?.fields.map((f) => f.name) ?? [] },
+      request: formatRequest(buildRequest(connection.rest, ctx, () => null)),
+      response: preview,
     };
   }
 
-  // excel: the cells Graph would return (`values`): a header row, then one row per month
-  const x = connection.excel;
-  const req = buildExcelRequests(x, null);
-  const mappedMetrics = product.metrics.filter((m) => (x.metricColumns[m.id] ?? "").trim());
-  const allSeries = await Promise.all(
-    mappedMetrics.map((m) => mockProvider.getSeries({ productId: product.id, metricId: m.id, range })),
-  );
-  const months = allSeries[0]?.map((p) => p.period) ?? [];
-  const values = [
-    [x.periodColumn, ...mappedMetrics.map((m) => x.metricColumns[m.id])],
-    ...months.map((period, i) => [period, ...allSeries.map((s) => s[i]?.value ?? "")]),
-  ];
+  const book = await readWorkbook(productId, connection);
+  const first = book.sheets[0];
+  const req = buildExcelRequests(connection.excel, { sheet: first?.name ?? "Sheet1", range: "" }, null);
   return {
     validate,
     excel: { signedIn: true, fileAccess: true },
+    summary: { type: "excel", fileName: book.fileName, sheets: book.sheets.map((s) => s.name) },
     request: [formatRequest(req.resolve), "", "then", "", formatRequest(req.read)].join("\n"),
-    response: JSON.stringify({ values }, null, 2),
+    response: JSON.stringify({ values: first?.rows.slice(0, 3) ?? [] }, null, 2),
   };
 }

@@ -1,7 +1,29 @@
-import type { Product } from "./types";
+import type { MetricDef, Product } from "./types";
 
 /**
- * Ai-BOX metric catalogue.
+ * Metrics that read the sample Excel file instead of using built-in numbers: each one combines columns of the
+ * "All data" sheet (lib/data/mock/samples.ts), so their numbers always agree with the metrics above. They show
+ * how a metric is made from Excel columns (add, subtract, average, percent) and what the Metrics tab does with them.
+ */
+const fromExcel = (
+  id: string,
+  label: MetricDef["label"],
+  kind: MetricDef["kind"],
+  unit: MetricDef["unit"],
+  valueColumns: string[],
+  combine: "sum" | "subtract" | "average" | "percent",
+): MetricDef => ({
+  id,
+  label,
+  group: "All services",
+  kind,
+  defaultAggregation: kind === "flow" ? "sum" : "latest",
+  unit,
+  source: { type: "excel", sheet: "All data", range: "", periodColumn: "Month", valueColumns, combine },
+});
+
+/**
+ * Ai-BOX metric catalogue (the starting set; people edit it on the Metrics tab and the changes are saved apart from the code).
  * Metric ids are the contract with the backend: the API must accept these ids
  * (see docs/API-CONTRACT.md). Add a metric here and it appears in the widget picker.
  */
@@ -60,5 +82,19 @@ export const aiBox: Product = {
       label: { th: "Doc2Sign ซองเอกสาร", en: "Doc2Sign envelopes" }, unit: { th: "ซอง", en: "envelopes" } },
     { id: "doc2sign.files", group: "Doc2Sign", kind: "flow", defaultAggregation: "sum",
       label: { th: "Drive ไฟล์", en: "Drive files" }, unit: { th: "ไฟล์", en: "files" } },
+
+    // All services: read from the sample Excel file ("All data" sheet), combining columns
+    fromExcel("all.clients.live", { th: "ลูกค้า Go-live ทุกบริการ", en: "Live clients, all services" }, "stock",
+      { th: "ราย", en: "clients" }, ["E-TAX live clients", "VRT live clients", "Doc2Sign live clients"], "sum"),
+    fromExcel("all.clients.waiting", { th: "ลูกค้ารอ on-board ทุกบริการ", en: "Waiting on-board, all services" }, "stock",
+      { th: "ราย", en: "clients" }, ["E-TAX waiting on-board", "VRT waiting on-board", "Doc2Sign waiting on-board"], "sum"),
+    fromExcel("all.transactions", { th: "ธุรกรรมทุกบริการ", en: "Transactions, all services" }, "flow",
+      { th: "รายการ", en: "txn" }, ["E-TAX transactions", "VRT transactions", "Doc2Sign envelopes"], "sum"),
+    fromExcel("all.clients.notlive", { th: "ลูกค้าที่ยังไม่ Go-live", en: "Clients not live yet" }, "stock",
+      { th: "ราย", en: "clients" }, ["Total clients", "E-TAX live clients", "VRT live clients", "Doc2Sign live clients"], "subtract"),
+    fromExcel("all.transactions.avg", { th: "ธุรกรรมเฉลี่ยต่อบริการ", en: "Average transactions per service" }, "flow",
+      { th: "รายการ", en: "txn" }, ["E-TAX transactions", "VRT transactions", "Doc2Sign envelopes"], "average"),
+    fromExcel("etax.waiting.share", { th: "E-TAX รอ on-board เทียบกับ Go-live", en: "E-TAX waiting vs live" }, "stock",
+      { th: "%", en: "%" }, ["E-TAX waiting on-board", "E-TAX live clients"], "percent"),
   ],
 };

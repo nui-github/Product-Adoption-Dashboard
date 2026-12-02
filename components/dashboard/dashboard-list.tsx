@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ImageIcon, LayoutGrid, Plus, Trash2 } from "lucide-react";
-import { sourceIcon } from "@/components/connections/source-types";
+import { Database, ImageIcon, LayoutGrid, ListChecks, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/app/app-header";
 import { ProductLogo } from "@/components/brand/product-logo";
@@ -22,8 +21,6 @@ import { formatRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 import { getProduct } from "@/lib/products/registry";
 import { dashboardRepository } from "@/lib/repositories";
-import { connectionRepository } from "@/lib/repositories/connection-repository";
-import type { SourceType } from "@/lib/schema/connection";
 import type { Dashboard } from "@/lib/schema/dashboard";
 import { getTemplate } from "@/lib/templates";
 import { TemplatePreview } from "./template-preview";
@@ -33,13 +30,10 @@ export function DashboardList({ productId }: { productId: string }) {
   const product = getProduct(productId)!;
   const [items, setItems] = useState<Dashboard[] | null>(null);
   const [toDelete, setToDelete] = useState<Dashboard | null>(null);
-  const [source, setSource] = useState<SourceType | null>(null);
 
   useEffect(() => {
     dashboardRepository.list(productId).then(setItems);
-    connectionRepository.get(productId).then((c) => setSource(c.active));
   }, [productId]);
-  const SourceIcon = sourceIcon[source ?? "mock"];
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -62,7 +56,10 @@ export function DashboardList({ productId }: { productId: string }) {
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button variant="outline" nativeButton={false} render={<Link href={`/p/${productId}/settings/data`} />}>
-              <SourceIcon /> {t("conn.chip", { type: t(`conn.type.${source ?? "mock"}`) })}
+              <Database /> {t("conn.title")}
+            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link href={`/p/${productId}/settings/metrics`} />}>
+              <ListChecks /> {t("metric.nav")}
             </Button>
             <Button variant="outline" nativeButton={false} render={<Link href={`/p/${productId}/settings/brand`} />}>
               <ImageIcon /> {t("brand.chip")}

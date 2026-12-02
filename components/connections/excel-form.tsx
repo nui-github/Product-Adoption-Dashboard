@@ -9,43 +9,36 @@ import { EXCEL_SCOPES } from "@/lib/connections/defaults";
 import { fileNameFromUrl, isExcelFileUrl } from "@/lib/connections/execute";
 import type { ConnectionErrors } from "@/lib/connections/validate";
 import { useI18n } from "@/lib/i18n/provider";
-import type { Product } from "@/lib/products/registry";
 import type { ExcelConfig } from "@/lib/schema/connection";
 import { Field, Section } from "./field";
 import { MicrosoftSignInDialog } from "./microsoft-sign-in-dialog";
 
 /**
- * Excel Online source: (1) sign in with Microsoft and agree to read access, (2) point at a workbook
- * on OneDrive/SharePoint, (3) say which header cell holds the month and which holds each metric.
+ * Excel Online connection: (1) sign in with Microsoft and agree to read access, (2) point at a workbook
+ * on OneDrive/SharePoint. Which sheet and columns make a metric is set on the Metrics tab.
  * Sign-in and file check are SIMULATED here; see docs/DATA-CONNECTIONS.md for the real flow.
  */
 export function ExcelForm({
   value,
   onChange,
   errors,
-  product,
 }: {
   value: ExcelConfig;
   onChange(next: ExcelConfig): void;
   errors: ConnectionErrors;
-  product: Product;
 }) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const [dialog, setDialog] = useState(false);
   const [found, setFound] = useState<string | null>(null);
   const patch = (p: Partial<ExcelConfig>) => onChange({ ...value, ...p });
   const account = value.account;
-  const listId = "excel-columns";
 
-  /** Simulated: pretend the sheet's header row was read. The real flow reads it through Microsoft Graph. */
+  /** Simulated: pretend the file was opened. The real flow resolves the link through Microsoft Graph. */
   const checkFile = () => {
     if (!isExcelFileUrl(value.fileUrl)) return;
-    const columns = [value.periodColumn || "Month", ...product.metrics.map((m) => m.label.en)];
-    const metricColumns = { ...value.metricColumns };
-    for (const m of product.metrics) if (!(metricColumns[m.id] ?? "").trim()) metricColumns[m.id] = m.label.en;
     const fileName = fileNameFromUrl(value.fileUrl);
-    patch({ fileName, columns, metricColumns });
-    setFound(t("conn.excel.file.found", { name: fileName, n: columns.length }));
+    patch({ fileName });
+    setFound(t("conn.excel.file.found", { name: fileName }));
   };
 
   return (
@@ -124,73 +117,10 @@ export function ExcelForm({
         </Field>
         {(found || value.fileName) && (
           <p className="text-sm" aria-live="polite">
-            {found ?? t("conn.excel.file.found", { name: value.fileName, n: value.columns.length })}
+            {found ?? t("conn.excel.file.found", { name: value.fileName })}
           </p>
         )}
         <p className="-mt-2 text-xs text-muted-foreground">{t("conn.excel.file.access")}</p>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("conn.excel.sheet")} htmlFor="excel-sheet" error={errors["excel.sheet"]}>
-            <Input
-              id="excel-sheet"
-              value={value.sheet}
-              onChange={(e) => patch({ sheet: e.target.value })}
-              aria-invalid={Boolean(errors["excel.sheet"])}
-            />
-          </Field>
-          <Field label={t("conn.excel.range")} htmlFor="excel-range" hint={t("conn.excel.rangeHint")} error={errors["excel.range"]}>
-            <Input
-              id="excel-range"
-              value={value.range}
-              placeholder="A1:N40"
-              onChange={(e) => patch({ range: e.target.value.trim() })}
-              aria-invalid={Boolean(errors["excel.range"])}
-              className="font-mono"
-            />
-          </Field>
-        </div>
-      </Section>
-
-      <Section title={t("conn.section.mapping")}>
-        <datalist id={listId}>
-          {value.columns.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-        <Field label={t("conn.excel.period")} htmlFor="excel-period" hint={t("conn.excel.periodHint")} error={errors["excel.periodColumn"]}>
-          <Input
-            id="excel-period"
-            list={listId}
-            value={value.periodColumn}
-            onChange={(e) => patch({ periodColumn: e.target.value })}
-            aria-invalid={Boolean(errors["excel.periodColumn"])}
-            className="sm:max-w-72"
-          />
-        </Field>
-        <div className="grid gap-2">
-          <p className="text-sm leading-none font-medium">{t("conn.excel.metricCols")}</p>
-          <div className="grid max-h-72 gap-1.5 overflow-y-auto rounded-lg border p-2">
-            {product.metrics.map((m) => (
-              <div key={m.id} className="grid grid-cols-2 items-center gap-2 px-1">
-                <span className="truncate text-sm" title={m.id}>
-                  {l(m.label)}
-                </span>
-                <Input
-                  aria-label={`${l(m.label)}: ${t("conn.excel.metricCols")}`}
-                  list={listId}
-                  value={value.metricColumns[m.id] ?? ""}
-                  onChange={(e) => patch({ metricColumns: { ...value.metricColumns, [m.id]: e.target.value } })}
-                  className="h-7 text-xs"
-                />
-              </div>
-            ))}
-          </div>
-          {errors["excel.metricColumns"] && (
-            <p role="alert" className="text-xs text-destructive">
-              {t(errors["excel.metricColumns"])}
-            </p>
-          )}
-        </div>
       </Section>
 
       <MicrosoftSignInDialog open={dialog} onOpenChange={setDialog} onAllow={(a) => patch({ account: a })} />

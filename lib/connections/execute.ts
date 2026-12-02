@@ -2,14 +2,15 @@
  * Pure helpers that turn a saved connection into HTTP requests and turn answers into monthly
  * values. No network, no storage, no secrets and no tokens in this file.
  *
- * Used today by the simulated "Test connection" and the "try the mapping" boxes. A developer
- * reuses the same functions in a server route handler to make the real calls
- * (docs/DATA-CONNECTIONS.md):
- *   REST : buildRequest(cfg, ctx, ref => process.env[ref] ?? null) -> fetch -> extractSeries(json, cfg.mapping)
- *   Excel: buildExcelRequests(cfg, accessToken) -> two Graph calls -> extractFromTable(values, …)
+ * Used today by the simulated tests and by the mock data provider. A developer reuses the same
+ * functions in a server route handler to make the real calls (docs/DATA-CONNECTIONS.md):
+ *   REST : buildRequest(cfg, ctx, ref => process.env[ref] ?? null) -> fetch -> readJson(json, metric.source)
+ *   Excel: buildExcelRequests(file, metric.source, accessToken) -> two Graph calls -> readTable(values, metric.source)
+ * `readJson` / `readTable` pick the columns a METRIC names and combine them (lib/schema/metric.ts).
  */
 import type { SeriesPoint } from "@/lib/data/types";
-import type { Auth, ExcelConfig, KeyValue, Mapping, RestConfig } from "@/lib/schema/connection";
+import type { Auth, ExcelConfig, KeyValue, RestConfig } from "@/lib/schema/connection";
+import type { Combine, ExcelSource, RestSource } from "@/lib/schema/metric";
 
 /* ───────────────────────────── REST ───────────────────────────── */
 
@@ -111,40 +112,6 @@ export function setPath(target: Record<string, unknown>, path: string, value: un
   return target;
 }
 
-export interface Extracted {
-  points: SeriesPoint[];
-  /** Rows ignored because the month or the number was unusable. */
-  skipped: number;
-  /** Set when the rows could not be found at all. */
-  error?: "notList";
-}
-
-/** JSON answer -> monthly points, following the saved mapping. */
-export function extractSeries(json: unknown, mapping: Mapping): Extracted {
-  const rows = getPath(json, mapping.dataPath);
-  if (!Array.isArray(rows)) return { points: [], skipped: 0, error: "notList" };
-  const points: SeriesPoint[] = [];
-  let skipped = 0;
-  for (const row of rows) {
-    const period = parseMonth((row as Record<string, unknown>)?.[mapping.periodField]);
-    const value = parseValue((row as Record<string, unknown>)?.[mapping.valueField]);
-    if (!period || value === undefined) {
-      skipped += 1;
-      continue;
-    }
-    points.push({ period, value });
-  }
-  return { points, skipped };
-}
-
-/** The JSON a source following `mapping` would answer with (for the preview). */
-export function sampleResponse(mapping: Mapping, points: SeriesPoint[]): unknown {
-  const rows = points
-    .filter((p) => p.value !== null)
-    .map((p) => ({ [mapping.periodField]: p.period, [mapping.valueField]: p.value }));
-  return setPath({}, mapping.dataPath, rows);
-}
-
 /** Variable names for secrets: capitals, digits, underscore. */
 export const SECRET_REF = /^[A-Z][A-Z0-9_]{1,63}$/;
 
@@ -233,17 +200,23 @@ export interface ExcelRequests {
 const GRAPH = "https://graph.microsoft.com/v1.0";
 
 /**
- * The two Microsoft Graph calls that read a workbook with a delegated token. Read-only
+ * The two Microsoft Graph calls that read a worksheet with a delegated token. Read-only
  * (`Files.Read`). `accessToken` null prints a placeholder (previews); never print a real one.
+ * The file comes from the connection, the sheet and range from the metric.
  */
-export function buildExcelRequests(cfg: ExcelConfig, accessToken: string | null, item?: { driveId: string; itemId: string }): ExcelRequests {
+export function buildExcelRequests(
+  file: Pick<ExcelConfig, "fileUrl">,
+  where: Pick<ExcelSource, "sheet" | "range">,
+  accessToken: string | null,
+  item?: { driveId: string; itemId: string },
+): ExcelRequests {
   const auth = `Bearer ${accessToken ?? "‹Microsoft access token›"}`;
   const headers = { Accept: "application/json", Authorization: auth };
-  const sheet = encodeURIComponent(cfg.sheet.trim());
+  const sheet = encodeURIComponent(where.sheet.trim());
   const base = `${GRAPH}/drives/${item?.driveId ?? "{driveId}"}/items/${item?.itemId ?? "{itemId}"}/workbook/worksheets/${sheet}`;
-  const cells = cfg.range.trim() ? `/range(address='${cfg.range.trim().toUpperCase()}')` : "/usedRange(valuesOnly=true)";
+  const cells = where.range.trim() ? `/range(address='${where.range.trim().toUpperCase()}')` : "/usedRange(valuesOnly=true)";
   return {
-    resolve: { method: "GET", url: `${GRAPH}/shares/${encodeSharingUrl(cfg.fileUrl)}/driveItem?$select=id,name,parentReference`, headers },
+    resolve: { method: "GET", url: `${GRAPH}/shares/${encodeSharingUrl(file.fileUrl)}/driveItem?$select=id,name,parentReference`, headers },
     read: { method: "GET", url: `${base}${cells}?$select=values`, headers },
   };
 }
@@ -251,37 +224,134 @@ export function buildExcelRequests(cfg: ExcelConfig, accessToken: string | null,
 /** Text copied from Excel (tab-separated cells, one row per line) -> rows of cells. */
 export function parseTsv(text: string): string[][] {
   return text
-    .replace(/^﻿/, "")
+    .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .filter((l) => l.trim())
     .map((l) => l.split("\t").map((c) => c.trim()));
 }
 
-export interface ExtractedTable extends Extracted {
-  /** Which header was not found in the first row. */
-  missing?: "period" | "value";
+/** "A1:N40" -> the rows and columns it covers. Anything else (or empty) returns the cells unchanged. */
+export function sliceRange(rows: unknown[][], range: string): unknown[][] {
+  const m = /^([A-Za-z]{1,3})(\d{1,7}):([A-Za-z]{1,3})(\d{1,7})$/.exec(range.trim());
+  if (!m) return rows;
+  const col = (letters: string) => [...letters.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  const [c1, c2] = [col(m[1]), col(m[3])];
+  const [r1, r2] = [Number(m[2]) - 1, Number(m[4]) - 1];
+  return rows.slice(Math.min(r1, r2), Math.max(r1, r2) + 1).map((r) => r.slice(Math.min(c1, c2), Math.max(c1, c2) + 1));
 }
 
-/**
- * Rows of cells (first row = headers; Graph's `values`, or pasted cells) -> monthly points
- * for one metric, found by the header text of its column.
- */
-export function extractFromTable(rows: unknown[][], periodHeader: string, valueHeader: string): ExtractedTable {
-  const header = (rows[0] ?? []).map((c) => String(c ?? "").trim().toLowerCase());
-  const p = header.indexOf(periodHeader.trim().toLowerCase());
-  const v = header.indexOf(valueHeader.trim().toLowerCase());
-  if (p < 0) return { points: [], skipped: 0, missing: "period" };
-  if (v < 0) return { points: [], skipped: 0, missing: "value" };
-  const points: SeriesPoint[] = [];
+/* ───────────────────── reading columns and combining them ───────────────────── */
+
+/** One month read from the source: what each chosen column held and the number they make together. */
+export interface ReadRow {
+  /** "YYYY-MM" */
+  period: string;
+  /** In the order the columns were chosen. null = an empty cell. */
+  parts: Array<number | null>;
+  value: number | null;
+}
+
+export interface Reading {
+  /** One row per month, oldest first (a month that appears twice keeps the last row). */
+  rows: ReadRow[];
+  /** Rows ignored because the month or a number could not be read. */
+  skipped: number;
+  /** JSON only: nothing that is a list of rows at the path. */
+  notList?: boolean;
+  /** The month column / field is not there. */
+  missingPeriod?: boolean;
+  /** Chosen number columns / fields that are not there. */
+  missing: string[];
+  /** Column headers / field names that are there (to say what could be chosen instead). */
+  available: string[];
+}
+
+const round = (n: number) => Math.round(n * 10_000) / 10_000;
+
+/** The number a month's columns make together. null when it can't be worked out (nothing, or dividing by 0). */
+export function combineValues(op: Combine, parts: Array<number | null>): number | null {
+  const present = parts.filter((p): p is number => p !== null);
+  if (present.length === 0) return null;
+  switch (op) {
+    case "sum":
+      return present.reduce((a, b) => a + b, 0);
+    case "subtract": {
+      if (parts[0] === null) return null;
+      return parts.slice(1).reduce<number>((a, b) => a - (b ?? 0), parts[0]);
+    }
+    case "average":
+      return round(present.reduce((a, b) => a + b, 0) / present.length);
+    case "percent": {
+      const [a, b] = parts;
+      return a === null || b === null || a === undefined || b === undefined || b === 0 ? null : round((a / b) * 100);
+    }
+  }
+}
+
+function finish(rows: ReadRow[], skipped: number, available: string[]): Reading {
+  const byMonth = new Map<string, ReadRow>();
+  for (const r of rows) byMonth.set(r.period, r);
+  return { rows: [...byMonth.values()].sort((a, b) => a.period.localeCompare(b.period)), skipped, missing: [], available };
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Pulls the chosen fields out of a JSON answer, one number per month. */
+export function readJson(json: unknown, source: Pick<RestSource, "dataPath" | "periodField" | "valueFields" | "combine">): Reading {
+  const list = getPath(json, source.dataPath);
+  if (!Array.isArray(list)) return { rows: [], skipped: 0, notList: true, missing: [], available: [] };
+  const objects = list.filter((r): r is Record<string, unknown> => r !== null && typeof r === "object");
+  const available = [...new Set(objects.slice(0, 50).flatMap((r) => Object.keys(r)))];
+  const has = (name: string) => available.some((a) => same(a, name));
+  const missing = source.valueFields.filter((f) => !has(f));
+  const missingPeriod = !has(source.periodField);
+  if (missingPeriod || missing.length > 0) return { rows: [], skipped: 0, missingPeriod, missing, available };
+
+  const pick = (row: Record<string, unknown>, name: string) => row[Object.keys(row).find((k) => same(k, name)) ?? name];
+  const rows: ReadRow[] = [];
   let skipped = 0;
-  for (const row of rows.slice(1)) {
-    const period = parseMonth(row[p]);
-    const value = parseValue(row[v]);
-    if (!period || value === undefined) {
+  for (const row of objects) {
+    const period = parseMonth(pick(row, source.periodField));
+    const parts = source.valueFields.map((f) => parseValue(pick(row, f)));
+    if (!period || parts.some((p) => p === undefined)) {
       skipped += 1;
       continue;
     }
-    points.push({ period, value });
+    const clean = parts as Array<number | null>;
+    rows.push({ period, parts: clean, value: combineValues(source.combine, clean) });
   }
-  return { points, skipped };
+  return finish(rows, skipped + (list.length - objects.length), available);
 }
+
+/**
+ * Rows of cells (first row = headers; Graph's `values`, or pasted cells) -> one number per month,
+ * with the columns found by their header text (not case sensitive).
+ */
+export function readTable(cells: unknown[][], source: Pick<ExcelSource, "periodColumn" | "valueColumns" | "combine">): Reading {
+  const header = (cells[0] ?? []).map((c) => String(c ?? "").trim());
+  const available = header.filter(Boolean);
+  const indexOf = (name: string) => header.findIndex((h) => h !== "" && same(h, name));
+  const p = indexOf(source.periodColumn);
+  const cols = source.valueColumns.map(indexOf);
+  const missing = source.valueColumns.filter((_, i) => cols[i] < 0);
+  const missingPeriod = p < 0;
+  if (missingPeriod || missing.length > 0) return { rows: [], skipped: 0, missingPeriod, missing, available };
+
+  const rows: ReadRow[] = [];
+  let skipped = 0;
+  for (const row of cells.slice(1)) {
+    if (row.every((c) => c === null || c === undefined || String(c).trim() === "")) continue; // a blank line is not a problem
+    const period = parseMonth(row[p]);
+    const parts = cols.map((c) => parseValue(row[c]));
+    if (!period || parts.some((x) => x === undefined)) {
+      skipped += 1;
+      continue;
+    }
+    const clean = parts as Array<number | null>;
+    rows.push({ period, parts: clean, value: combineValues(source.combine, clean) });
+  }
+  return finish(rows, skipped, available);
+}
+
+/** The months of a reading as chart points. */
+export const toPoints = (reading: Reading): SeriesPoint[] => reading.rows.map((r) => ({ period: r.period, value: r.value }));
