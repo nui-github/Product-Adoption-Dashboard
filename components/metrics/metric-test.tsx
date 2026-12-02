@@ -95,27 +95,28 @@ export function MetricTest({
             <div className="grid gap-2">
               <div className="overflow-x-auto rounded-lg border">
                 <table className="tabular w-full text-sm">
-                  <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                  {/* On a narrow screen the columns scroll, but the month and the result stay in view. */}
+                  <thead className="text-left text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-1.5 font-medium">{t("conn.test.period")}</th>
+                      <th className="sticky left-0 bg-muted px-3 py-1.5 font-medium">{t("conn.test.period")}</th>
                       {parts.map((p) => (
-                        <th key={p} className="px-3 py-1.5 text-right font-medium">
+                        <th key={p} className="bg-muted/50 px-3 py-1.5 text-right font-medium">
                           {p}
                         </th>
                       ))}
-                      <th className="px-3 py-1.5 text-right font-medium text-foreground">{t("metric.test.result")}</th>
+                      <th className="sticky right-0 border-l bg-muted px-3 py-1.5 text-right font-medium text-foreground">{t("metric.test.result")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {visible.map((r) => (
                       <tr key={r.period} className="border-t">
-                        <td className="px-3 py-1.5 whitespace-nowrap">{formatPeriod(r.period, locale, true)}</td>
+                        <td className="sticky left-0 bg-card px-3 py-1.5 whitespace-nowrap">{formatPeriod(r.period, locale, true)}</td>
                         {parts.map((p, i) => (
                           <td key={p} className="px-3 py-1.5 text-right text-muted-foreground">
                             {r.parts[i] === null || r.parts[i] === undefined ? "–" : formatNumber(r.parts[i], "full", locale)}
                           </td>
                         ))}
-                        <td className="px-3 py-1.5 text-right font-semibold">{r.value === null ? "–" : formatNumber(r.value, "full", locale)}</td>
+                        <td className="sticky right-0 border-l bg-card px-3 py-1.5 text-right font-semibold">{r.value === null ? "–" : formatNumber(r.value, "full", locale)}</td>
                       </tr>
                     ))}
                   </tbody>
