@@ -134,7 +134,7 @@ export function DocBlocks({ blocks }: { blocks: DocBlock[] }) {
             );
           case "diagram":
             return (
-              <figure key={i} className="grid gap-2">
+              <figure key={i} className="grid min-w-0 gap-2">
                 <FlowDiagram id={b.id} />
                 <figcaption className="text-sm text-muted-foreground">{l(b.caption)}</figcaption>
               </figure>

@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
+import { Maximize2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { DiagramId } from "@/lib/docs/content";
 import { useI18n } from "@/lib/i18n/provider";
 import type { Locale } from "@/lib/i18n/dictionaries";
 import type { LocalizedText } from "@/lib/schema/dashboard";
 import { cn } from "@/lib/utils";
+import { DiagramViewer } from "./diagram-viewer";
 
 /**
  * The docs' user-flow diagrams, drawn as inline SVG with the rules of the diagram-design skill: shape says what a node is
@@ -22,28 +26,48 @@ const FOCAL = "fill-primary/10 stroke-primary";
 /** Width of an arrow label's mask: Latin is mono capitals, Thai is plain sans. A little generous on purpose. */
 const labelWidth = (text: string, locale: Locale) => Math.ceil(([...text].length * (locale === "th" ? 7.4 : 6.8) + 12) / 4) * 4;
 
-function Frame({ id, w, h, title, desc, children }: { id: string; w: number; h: number; title: string; desc: string; children: React.ReactNode }) {
+/** Arrowheads. Each diagram has its own pair of ids; the expanded copy in the dialog uses the same ones (identical markers). */
+function Defs({ id }: { id: string }) {
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card p-3 sm:p-4">
-      <svg
-        role="img"
-        aria-labelledby={`${id}-title ${id}-desc`}
-        viewBox={`0 0 ${w} ${h}`}
-        className="mx-auto block h-auto w-full"
-        style={{ minWidth: Math.round(w * 0.8), maxWidth: w }}
-      >
-        <title id={`${id}-title`}>{title}</title>
-        <desc id={`${id}-desc`}>{desc}</desc>
-        <defs>
-          <marker id={`${id}-m`} markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" className="fill-muted-foreground" />
-          </marker>
-          <marker id={`${id}-a`} markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-            <polygon points="0 0, 8 3, 0 6" className="fill-primary" />
-          </marker>
-        </defs>
-        {children}
-      </svg>
+    <defs>
+      <marker id={`${id}-m`} markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" className="fill-muted-foreground" />
+      </marker>
+      <marker id={`${id}-a`} markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" className="fill-primary" />
+      </marker>
+    </defs>
+  );
+}
+
+function Frame({ id, w, h, title, desc, children }: { id: string; w: number; h: number; title: string; desc: string; children: React.ReactNode }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative min-w-0 rounded-xl border bg-card">
+      <div className="overflow-x-auto p-3 sm:p-4">
+        <svg
+          role="img"
+          aria-labelledby={`${id}-title ${id}-desc`}
+          viewBox={`0 0 ${w} ${h}`}
+          className="mx-auto block h-auto w-full"
+          style={{ minWidth: Math.round(w * 0.8), maxWidth: w }}
+        >
+          <title id={`${id}-title`}>{title}</title>
+          <desc id={`${id}-desc`}>{desc}</desc>
+          <Defs id={id} />
+          {children}
+        </svg>
+      </div>
+      <Button variant="ghost" size="icon-sm" className="absolute top-2 right-2 p-0" aria-label={t("docs.expand")} title={t("docs.expand")} onClick={() => setOpen(true)}>
+        <Maximize2 className="block" />
+      </Button>
+      {open && (
+        <DiagramViewer open={open} onOpenChange={setOpen} title={title} w={w} h={h}>
+          <Defs id={id} />
+          {children}
+        </DiagramViewer>
+      )}
     </div>
   );
 }

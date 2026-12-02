@@ -33,7 +33,7 @@ export function AppHeader({ productId, children }: { productId: string; children
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
         <Link href={`/p/${productId}`} className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           {/* The system's own mark (a lucide UI icon): the dashboard serves many products,
               so it doesn't wear Ai-BOX's logo. The product's logo sits in the page content. */}
