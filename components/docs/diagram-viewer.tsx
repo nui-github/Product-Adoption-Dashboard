@@ -75,10 +75,20 @@ function ViewerBody({ title, w, h, children }: { title: string; w: number; h: nu
 
   const fit = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const sizer = sizerRef.current;
+    if (!canvas || !sizer) return;
     touched.current = false;
-    apply((canvas.clientWidth - CANVAS_PAD * 2) / natural.current.w);
+    // Land at once: a vertical scrollbar can appear as the drawing grows, so the width is measured again below.
+    sizer.style.transition = "none";
+    for (let tries = 0; tries < 3; tries++) {
+      apply((canvas.clientWidth - CANVAS_PAD * 2 - 1) / natural.current.w);
+      if (canvas.scrollWidth <= canvas.clientWidth) break;
+    }
     canvas.scrollTo({ left: 0, top: 0 });
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      sizer.style.transition = "";
+    }, 160);
   }, [apply]);
 
   const zoomBy = (factor: number) => {
@@ -96,10 +106,12 @@ function ViewerBody({ title, w, h, children }: { title: string; w: number; h: nu
   // Open at "fit width"; again when the cropped size is known.
   useLayoutEffect(() => {
     natural.current = { w: box.w, h: box.h };
-    const sizer = sizerRef.current;
-    if (sizer) sizer.style.transition = "none";
     fit();
-    if (sizer) requestAnimationFrame(() => (sizer.style.transition = ""));
+    // Fit again once the dialog has finished opening: its width and scrollbar are only final then.
+    const later = window.setTimeout(() => {
+      if (!touched.current) fit();
+    }, 250);
+    return () => window.clearTimeout(later);
   }, [box, fit]);
 
   // The wheel zooms. React's onWheel is passive, so preventDefault (keeping the page still) needs a native listener.
