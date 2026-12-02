@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
-import { CalendarRange, ChevronDown } from "lucide-react";
-import type { DateRange as DayPickerRange } from "react-day-picker";
+import { CalendarRange, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { dataAsOf } from "@/lib/data";
@@ -11,17 +9,11 @@ import { shiftPeriod } from "@/lib/data/kpi";
 import { formatRange } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 import type { DateRange } from "@/lib/schema/dashboard";
-
-// The calendar (react-day-picker + date-fns) only loads when the picker opens.
-const loadCalendar = () => import("@/components/ui/calendar");
-const Calendar = dynamic(() => loadCalendar().then((m) => m.Calendar), {
-  ssr: false,
-  loading: () => <div className="h-[300px] w-[500px] max-w-full animate-pulse bg-muted/40" aria-busy />,
-});
+import { cn } from "@/lib/utils";
+import { DayGrid, MonthGrid } from "./month-grid";
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const toDate = (s: string) => new Date(`${s}T00:00:00`);
 const endOfMonth = (period: string) => {
   const [y, m] = period.split("-").map(Number);
   return iso(new Date(y, m, 0));
@@ -38,61 +30,156 @@ function presets(asOf: string): Array<{ key: "date.ytd" | "date.last3" | "date.l
   ];
 }
 
-/** One date range for the whole dashboard. Every widget re-queries when it changes. */
+const sameRange = (a: DateRange, b: DateRange) => a.from === b.from && a.to === b.to;
+
+/**
+ * One date range for the whole dashboard. Every widget re-queries when it changes.
+ * Quick ranges apply at once. "Custom" opens a start and an end date. For each: pick the month from a grid of the year's
+ * months (the year has its own list), then the day of that month. The month name above the days goes back to the months.
+ */
 export function DateRangeFilter({ value, onChange }: { value: DateRange; onChange(range: DateRange): void }) {
   const { t, locale } = useI18n();
+  const asOfYear = Number(dataAsOf().slice(0, 4));
+  const years = Array.from({ length: 12 }, (_, i) => asOfYear - 10 + i); // ten years back, next year
+
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<DayPickerRange | undefined>();
+  const [custom, setCustom] = useState(false);
+  const [from, setFrom] = useState(value.from);
+  const [to, setTo] = useState(value.to);
+  const [picking, setPicking] = useState<"from" | "to">("from");
+  /** Which part of the date is on screen: the months of a year, or the days of a month. */
+  const [view, setView] = useState<"month" | "day">("month");
+  const [month, setMonth] = useState(value.from.slice(0, 7));
+
+  const quick = presets(dataAsOf());
+  const matchesQuick = quick.some((p) => sameRange(p.range, value));
+  const tag = locale === "th" ? "th-TH" : "en-US";
+  const label = (day: string) => new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${day}T00:00:00`));
 
   const apply = (range: DateRange) => {
     onChange(range);
     setOpen(false);
   };
 
+  /** Start picking one of the two dates: its months first. */
+  const choose = (which: "from" | "to", day: string) => {
+    setPicking(which);
+    setMonth(day.slice(0, 7));
+    setView("month");
+  };
+
+  const pickDay = (day: string) => {
+    if (picking === "from") {
+      setFrom(day);
+      const end = day > to ? day : to; // the end can't be before the start
+      setTo(end);
+      choose("to", end); // the next date is the end
+    } else {
+      setTo(day);
+    }
+  };
+
+  const shiftMonth = (step: -1 | 1) => setMonth(shiftPeriod(month, step));
+
+  const fields: Array<{ key: "from" | "to"; label: string; day: string }> = [
+    { key: "from", label: t("date.start"), day: from },
+    { key: "to", label: t("date.end"), day: to },
+  ];
+  const current = picking === "from" ? from : to;
+
   return (
     <Popover
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) setDraft({ from: toDate(value.from), to: toDate(value.to) });
+        if (o) {
+          setFrom(value.from);
+          setTo(value.to);
+          setPicking("from");
+          setMonth(value.from.slice(0, 7));
+          setView("month");
+          // A range that isn't one of the quick ones opens on its dates.
+          setCustom(!matchesQuick);
+        }
       }}
     >
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            size="sm"
-            className="tabular"
-            aria-label={t("date.label")}
-            onPointerEnter={() => void loadCalendar()}
-            onFocus={() => void loadCalendar()}
-          />
-        }
-      >
+      <PopoverTrigger render={<Button variant="outline" size="sm" className="tabular" aria-label={t("date.label")} />}>
         <CalendarRange />
         {formatRange(value.from, value.to, locale)}
         <ChevronDown className="text-muted-foreground" aria-hidden />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
         <div className="flex flex-col sm:flex-row">
-          <div className="flex flex-row flex-wrap gap-1 border-b p-2 sm:w-40 sm:flex-col sm:border-r sm:border-b-0">
+          <div className="flex flex-row flex-wrap gap-1 border-b p-2 sm:w-44 sm:flex-col sm:border-r sm:border-b-0">
             <p className="hidden px-2 py-1 text-xs text-muted-foreground sm:block">{t("date.presets")}</p>
-            {presets(dataAsOf()).map((p) => (
-              <Button key={p.key} variant="ghost" size="sm" className="justify-start" onClick={() => apply(p.range)}>
+            {quick.map((p) => (
+              <Button
+                key={p.key}
+                variant="ghost"
+                size="sm"
+                className={cn("justify-start", !custom && sameRange(p.range, value) && "bg-muted")}
+                onClick={() => apply(p.range)}
+              >
                 {t(p.key)}
               </Button>
             ))}
+            <Button variant="ghost" size="sm" aria-expanded={custom} className={cn("justify-start", custom && "bg-muted")} onClick={() => setCustom(true)}>
+              {t("date.custom")}
+            </Button>
           </div>
-          <Calendar
-            mode="range"
-            numberOfMonths={2}
-            defaultMonth={draft?.from}
-            selected={draft}
-            onSelect={(r) => {
-              setDraft(r);
-              if (r?.from && r?.to && r.from.getTime() !== r.to.getTime()) apply({ from: iso(r.from), to: iso(r.to) });
-            }}
-          />
+
+          {custom && (
+            <div className="grid content-start gap-3 p-3 sm:w-80">
+              <div role="group" aria-label={t("date.custom")} className="grid grid-cols-2 gap-2">
+                {fields.map((f) => (
+                  <button
+                    key={f.key}
+                    type="button"
+                    aria-pressed={picking === f.key}
+                    onClick={() => choose(f.key, f.day)}
+                    className={cn(
+                      "grid min-w-0 gap-0.5 rounded-lg border px-2.5 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                      picking === f.key ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted",
+                    )}
+                  >
+                    <span className="text-xs text-muted-foreground">{f.label}</span>
+                    <span className="tabular truncate text-sm font-medium">{label(f.day)}</span>
+                  </button>
+                ))}
+              </div>
+
+              {view === "month" ? (
+                <MonthGrid
+                  year={Number(month.slice(0, 4))}
+                  onYear={(y) => setMonth(`${y}-${month.slice(5, 7)}`)}
+                  years={years}
+                  value={current.slice(0, 7)}
+                  rangeFrom={from.slice(0, 7)}
+                  rangeTo={to.slice(0, 7)}
+                  min={picking === "to" ? from.slice(0, 7) : undefined}
+                  onPick={(period) => {
+                    setMonth(period);
+                    setView("day"); // then the day
+                  }}
+                />
+              ) : (
+                <DayGrid
+                  month={month}
+                  value={current}
+                  rangeFrom={from}
+                  rangeTo={to}
+                  min={picking === "to" ? from : undefined}
+                  onPick={pickDay}
+                  onMonth={shiftMonth}
+                  onChooseMonth={() => setView("month")}
+                />
+              )}
+
+              <Button size="sm" className="justify-self-end" onClick={() => apply({ from, to })}>
+                <Check /> {t("date.apply")}
+              </Button>
+            </div>
+          )}
         </div>
       </PopoverContent>
     </Popover>

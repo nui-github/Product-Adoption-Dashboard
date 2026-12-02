@@ -94,7 +94,6 @@ What a viewer downloads first is kept small; everything else loads on demand:
 | react-grid-layout (editor) | `GridEditor` via `next/dynamic` | prefetched when the browser is idle, used in edit mode |
 | Widget settings sheet | `WidgetSettingsSheet` via `next/dynamic` | prefetched when idle, used in edit mode |
 | Recharts | `TrendChartWidget` via `next/dynamic` in the widget registry | first chart on screen; KPI tiles don't wait for it |
-| Calendar (react-day-picker, date-fns) | `date-range-filter.tsx` | hover/focus on the date button |
 | html-to-image, jsPDF | `lib/export.ts` | click Export |
 
 Schema validation uses `zod/mini`. Keep new heavy libraries behind `next/dynamic` or `import()`
