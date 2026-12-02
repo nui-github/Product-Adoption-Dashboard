@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
+import { NOT_SET_UP_BADGE } from "@/components/connections/status-badge";
 import { sourceIcon } from "@/components/connections/source-types";
 import { Field } from "@/components/connections/field";
 import { Badge } from "@/components/ui/badge";
@@ -242,7 +243,7 @@ export function MetricEditor({
                     <span className="text-sm font-semibold">{t(`metric.source.${s}`)}</span>
                     <span className="text-xs leading-snug text-muted-foreground">{t(`metric.source.${s}.desc`)}</span>
                     {connection && !ready[s] && (
-                      <Badge variant="outline" className="justify-self-start">
+                      <Badge variant="outline" className={cn("justify-self-start", NOT_SET_UP_BADGE)}>
                         {t("conn.status.todo")}
                       </Badge>
                     )}

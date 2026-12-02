@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/lib/i18n/provider";
 import { CONNECTION_TYPES, type ConnectionType } from "@/lib/schema/connection";
 import { cn } from "@/lib/utils";
+import { NOT_SET_UP_BADGE } from "./status-badge";
 import { sourceIcon } from "./source-types";
 
 /**
@@ -52,7 +53,7 @@ export function SourcePicker({
             <span className="text-sm font-semibold">{t(`conn.type.${type}`)}</span>
             <span className="text-xs leading-snug text-muted-foreground">{t(`conn.type.${type}.desc`)}</span>
             <span className="text-xs text-muted-foreground">{t("conn.usedBy", { n: used[type] })}</span>
-            <Badge variant={ready[type] ? "secondary" : "outline"} className="absolute top-3 right-3">
+            <Badge variant={ready[type] ? "secondary" : "outline"} className={cn("absolute top-3 right-3", !ready[type] && NOT_SET_UP_BADGE)}>
               {t(ready[type] ? "conn.status.ready" : "conn.status.todo")}
             </Badge>
           </button>

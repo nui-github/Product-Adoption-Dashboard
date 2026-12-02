@@ -125,6 +125,9 @@
   --text-success: #087a53;
   --text-warning: #b84f08;
   --text-danger: #d92d20;
+  /* yellow "needs attention" badge (not set up yet): text on its tint, >= 4.5:1 */
+  --badge-yellow-bg: #fff1bf;
+  --badge-yellow-fg: #6b4e00;
 
   /* theme extras (see "Themes" in docs/DESIGN-SYSTEM.md) */
   --fx: 1; /* strength of neon glow / glass frost, set from the theme picker */
@@ -186,6 +189,8 @@
   --text-success: #16ea9e;
   --text-warning: #ff9a4d;
   --text-danger: #ff6b5e;
+  --badge-yellow-bg: #4a3b00;
+  --badge-yellow-fg: #ffe07a;
 }
 
 

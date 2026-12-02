@@ -6,6 +6,7 @@ import { ChevronLeft, FolderPlus, Info, Pencil, Plus, Trash2, TriangleAlert } fr
 import { toast } from "sonner";
 import { AppHeader } from "@/components/app/app-header";
 import { SettingsNav } from "@/components/app/settings-nav";
+import { NOT_SET_UP_BADGE } from "@/components/connections/status-badge";
 import { sourceIcon } from "@/components/connections/source-types";
 import {
   AlertDialog,
@@ -31,6 +32,7 @@ import { dashboardRepository } from "@/lib/repositories";
 import { connectionRepository } from "@/lib/repositories/connection-repository";
 import type { ProductConnection } from "@/lib/schema/connection";
 import type { Dashboard } from "@/lib/schema/dashboard";
+import { cn } from "@/lib/utils";
 import { MetricEditor } from "./metric-editor";
 import { useFormula } from "./formula-picker";
 
@@ -181,7 +183,7 @@ export function MetricSettings({ productId }: { productId: string }) {
                             <p className="truncate text-xs text-muted-foreground">{recipe(m)}</p>
                           </div>
                           {needsConnection(m) && (
-                            <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
+                            <Badge variant="outline" className={cn("hidden shrink-0 sm:inline-flex", NOT_SET_UP_BADGE)}>
                               <TriangleAlert /> {t("metric.needsConnection")}
                             </Badge>
                           )}
