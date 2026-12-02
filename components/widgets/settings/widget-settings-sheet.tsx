@@ -285,6 +285,12 @@ function SettingsForm({ widget, onChange }: { widget: Widget; onChange(patch: Pa
   );
 }
 
+/**
+ * Phase one: a box only shows numbers of the product (workspace) its dashboard belongs to, so the Product picker is hidden.
+ * Turn it on to let a box read another product's metrics (the dashboard's own `source.productId` already supports it).
+ */
+const SHOW_PRODUCT_PICKER = false;
+
 /** Settings of number and chart boxes: where the numbers come from and how they look. */
 function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Partial<Widget>): void }) {
   const { t, l } = useI18n();
@@ -346,32 +352,34 @@ function DataSettings({ widget, onChange }: { widget: Widget; onChange(patch: Pa
       <Separator />
       <h4 className="-mb-2 text-sm font-semibold">{t("settings.source")}</h4>
 
-      <Field label={t("settings.product")}>
-        <Select
-          items={products.map((p) => ({ value: p.id, label: p.name }))}
-          value={source.productId}
-          onValueChange={(v) => {
-            const p = getProduct(v as string);
-            const first = p?.metrics[0];
-            if (!p || !first) return;
-            onChange({
-              title: first.label,
-              source: { productId: p.id, metricIds: [first.id], aggregation: first.defaultAggregation },
-            });
-          }}
-        >
-          <SelectTrigger className="w-full min-w-0">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>
-            {products.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+      {SHOW_PRODUCT_PICKER && (
+        <Field label={t("settings.product")}>
+          <Select
+            items={products.map((p) => ({ value: p.id, label: p.name }))}
+            value={source.productId}
+            onValueChange={(v) => {
+              const p = getProduct(v as string);
+              const first = p?.metrics[0];
+              if (!p || !first) return;
+              onChange({
+                title: first.label,
+                source: { productId: p.id, metricIds: [first.id], aggregation: first.defaultAggregation },
+              });
+            }}
+          >
+            <SelectTrigger className="w-full min-w-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {products.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
 
       <Field label={def.multiMetric ? t("settings.metrics") : t("settings.metric")}>
         <div className="grid gap-2">
