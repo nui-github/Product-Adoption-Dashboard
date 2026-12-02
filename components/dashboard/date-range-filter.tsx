@@ -39,8 +39,9 @@ const sameRange = (a: DateRange, b: DateRange) => a.from === b.from && a.to === 
  */
 export function DateRangeFilter({ value, onChange }: { value: DateRange; onChange(range: DateRange): void }) {
   const { t, locale } = useI18n();
-  const asOfYear = Number(dataAsOf().slice(0, 4));
-  const years = Array.from({ length: 12 }, (_, i) => asOfYear - 10 + i); // ten years back, next year
+  const today = dataAsOf(); // nothing after today can be picked
+  const asOfYear = Number(today.slice(0, 4));
+  const years = Array.from({ length: 11 }, (_, i) => asOfYear - 10 + i); // ten years back, up to this year
 
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(false);
@@ -157,6 +158,7 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
                   rangeFrom={from.slice(0, 7)}
                   rangeTo={to.slice(0, 7)}
                   min={picking === "to" ? from.slice(0, 7) : undefined}
+                  max={today.slice(0, 7)}
                   onPick={(period) => {
                     setMonth(period);
                     setView("day"); // then the day
@@ -169,6 +171,7 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
                   rangeFrom={from}
                   rangeTo={to}
                   min={picking === "to" ? from : undefined}
+                  max={today}
                   onPick={pickDay}
                   onMonth={shiftMonth}
                   onChooseMonth={() => setView("month")}

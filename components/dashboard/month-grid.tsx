@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /**
  * Twelve months of one year to pick from, with the year changed by arrows or a list. The data is monthly, so a month
  * is the smallest thing worth choosing. Months of the range are tinted, the one being picked is solid, and months
- * before `min` can't be chosen. Periods are "YYYY-MM"; the Thai UI shows the Buddhist year, like the rest of the app.
+ * before `min` or after `max` can't be chosen. Periods are "YYYY-MM"; the Thai UI shows the Buddhist year, like the rest of the app.
  */
 export function MonthGrid({
   year,
@@ -18,6 +18,7 @@ export function MonthGrid({
   rangeFrom,
   rangeTo,
   min,
+  max,
   onPick,
 }: {
   year: number;
@@ -30,6 +31,8 @@ export function MonthGrid({
   rangeTo: string;
   /** Earliest month that can be picked. */
   min?: string;
+  /** Latest month that can be picked. */
+  max?: string;
   onPick(period: string): void;
 }) {
   const { t, locale } = useI18n();
@@ -66,7 +69,7 @@ export function MonthGrid({
           const period = `${year}-${String(m + 1).padStart(2, "0")}`;
           const selected = period === value;
           const inRange = period >= rangeFrom && period <= rangeTo;
-          const disabled = min !== undefined && period < min;
+          const disabled = (min !== undefined && period < min) || (max !== undefined && period > max);
           return (
             <button
               key={period}
@@ -97,7 +100,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * The days of one month, to pick one from. Days of the range are tinted, the one being picked is solid, and days
- * before `min` can't be chosen. The month name is a button that goes back to the grid of months. Dates are "YYYY-MM-DD".
+ * before `min` or after `max` can't be chosen. The month name is a button that goes back to the grid of months. Dates are "YYYY-MM-DD".
  */
 export function DayGrid({
   month,
@@ -105,6 +108,7 @@ export function DayGrid({
   rangeFrom,
   rangeTo,
   min,
+  max,
   onPick,
   onMonth,
   onChooseMonth,
@@ -115,6 +119,8 @@ export function DayGrid({
   rangeFrom: string;
   rangeTo: string;
   min?: string;
+  /** Latest day that can be picked. */
+  max?: string;
   onPick(day: string): void;
   /** Previous (-1) or next (+1) month. */
   onMonth(step: -1 | 1): void;
@@ -137,7 +143,7 @@ export function DayGrid({
           {title}
           <ChevronDown className="text-muted-foreground" aria-hidden />
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label={t("date.nextMonth")} onClick={() => onMonth(1)}>
+        <Button variant="ghost" size="icon-sm" aria-label={t("date.nextMonth")} disabled={max !== undefined && month >= max.slice(0, 7)} onClick={() => onMonth(1)}>
           <ChevronRight />
         </Button>
       </div>
@@ -154,7 +160,7 @@ export function DayGrid({
           const day = `${month}-${pad(i + 1)}`;
           const selected = day === value;
           const inRange = day >= rangeFrom && day <= rangeTo;
-          const disabled = min !== undefined && day < min;
+          const disabled = (min !== undefined && day < min) || (max !== undefined && day > max);
           return (
             <button
               key={day}
