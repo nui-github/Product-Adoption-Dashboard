@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ChartNoAxesCombined, Languages, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { BookOpen, ChartNoAxesCombined, Languages, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NewWorkspaceDialog } from "@/components/workspaces/new-workspace-dialog";
 import { UserMenu } from "@/components/auth/user-menu";
 import { ThemeMenu } from "./theme-menu";
 import { useI18n } from "@/lib/i18n/provider";
+import { rememberProduct } from "@/lib/products/last-product";
 import { useProducts } from "@/lib/products/use-products";
 
 /** Not a workspace: the last switcher entry, which opens the create dialog. */
@@ -21,6 +23,13 @@ export function AppHeader({ productId, children }: { productId: string; children
   const router = useRouter();
   const products = useProducts();
   const [creating, setCreating] = useState(false);
+  const inDocs = usePathname().startsWith("/docs");
+
+  // The docs sit outside any workspace: they use this to lead back to the one the person came from.
+  // The docs' own header must not write it (it only shows what was remembered).
+  useEffect(() => {
+    if (!inDocs) rememberProduct(productId);
+  }, [productId, inDocs]);
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
@@ -67,6 +76,17 @@ export function AppHeader({ productId, children }: { productId: string; children
 
         <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
 
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          aria-current={inDocs ? "page" : undefined}
+          className={inDocs ? "bg-muted" : undefined}
+          render={<Link href="/docs" />}
+        >
+          <BookOpen /> <span className="hidden sm:inline">{t("nav.docs")}</span>
+          <span className="sr-only sm:hidden">{t("nav.docs")}</span>
+        </Button>
         <Button variant="ghost" size="sm" onClick={() => setLocale(locale === "th" ? "en" : "th")}>
           <Languages /> <span className="hidden sm:inline">{t("toolbar.language")}</span>
         </Button>

@@ -44,6 +44,7 @@
 | เพิ่ม product | [docs/ADD-PRODUCT.md](docs/ADD-PRODUCT.md) |
 | เพิ่มชนิดกล่อง (bar, donut, table…) | [docs/ADD-WIDGET.md](docs/ADD-WIDGET.md) |
 | เพิ่ม layout template | `lib/templates/index.ts` |
+| แก้คู่มือ `/docs` (เมนู Docs) และแผนภาพ user flow | `lib/docs/content.ts` (ข้อความ th/en), `components/docs/flow-diagrams.tsx` (แผนภาพ) แก้พร้อมกับหน้าจอที่เปลี่ยน |
 | เปลี่ยนสี / ฟอนต์ | `app/globals.css` (อ่าน [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) ก่อน) |
 | ใส่ไอคอน | UI icon ใช้ `lucide-react`; โลโก้แบรนด์ใช้ `BrandIcon` + Simple Icons (ดูหัวข้อ 7) |
 | ข้อความบนหน้าจอ | `lib/i18n/dictionaries.ts` (ต้องมีทั้ง `en` และ `th`) |
